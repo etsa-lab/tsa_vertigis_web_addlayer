@@ -203,9 +203,15 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
                 )}
 
                 <BusyOverlay
-                    open={isAdding} icon="layers" label="Adding layers to map…"
-                    description={`Adding ${addingCount || selectedNodes.size || 1} ${(addingCount || selectedNodes.size || 1) === 1 ? "layer" : "layers"}`}
-                    progress={Math.min(100, Math.max(8, Math.round(addingProgress)))}
+                    open={isAdding || myFiles.savingSessionIds.size > 0}
+                    icon={myFiles.savingSessionIds.size > 0 ? "save" : "layers"}
+                    label={myFiles.savingSessionIds.size > 0 ? "Saving to My Files…" : "Adding layers to map…"}
+                    description={
+                        myFiles.savingSessionIds.size > 0
+                            ? "Persisting layer data to My Files"
+                            : `Adding ${addingCount || selectedNodes.size || 1} ${(addingCount || selectedNodes.size || 1) === 1 ? "layer" : "layers"}`
+                    }
+                    progress={myFiles.savingSessionIds.size > 0 ? undefined : Math.min(100, Math.max(8, Math.round(addingProgress)))}
                 />
                 <EmbeddedSymbologyPanel
                     open={Boolean(symbologyLayerId)} layerId={symbologyLayerId}

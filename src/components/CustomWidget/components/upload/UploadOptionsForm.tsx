@@ -1,13 +1,11 @@
-import { Button, InlineMessage, Select, SPACE, SPACE_ROLE, TextField } from "@geosynk/vsw-ui";
-import { Box, Paper, Stack, Typography } from "@mui/material";
+import { InlineMessage, Select, SPACE, SPACE_ROLE, TextField } from "@geosynk/vsw-ui";
+import { Box, Stack, Typography } from "@mui/material";
 import * as React from "react";
 
 import type { ExistingFileSummary } from "../../../../types/myFiles";
 import type { LayerSettingsPatch, ParsedUploadData, SupportedCrs, UploadOptions } from "../../../../types/upload";
 import { SUPPORTED_CRS_OPTIONS } from "../../../../types/upload";
-import { extractAttributeFields, getDefaultSymbology } from "../../../../utils/symbologyUtils";
 import { CategoryIconBar } from "./CategoryIconBar";
-import { LayerSettingsPopover } from "./LayerSettingsPopover";
 import { TabularFieldMapping } from "./TabularFieldMapping";
 import { UploadLayerList } from "./UploadLayerList";
 
@@ -39,15 +37,12 @@ export function UploadOptionsForm({
     onChangeShapeItemCrs,
     onUpdateShapeItemSettings,
 }: Props): React.ReactElement {
-    const [tabSettingsAnchor, setTabSettingsAnchor] = React.useState<HTMLElement | null>(null);
     const [useCustomCategory, setUseCustomCategory] = React.useState(false);
 
-    const tabularSym = options.symbology || getDefaultSymbology("point", 0);
     const isTabular = parsedData.type === "tabular";
     const isCad = parsedData.type === "cad";
     const tabularData = isTabular ? parsedData.data : null;
     const shapeData = parsedData.type === "shapefile" ? parsedData.data : null;
-    const tabularFields = React.useMemo(() => extractAttributeFields(tabularData?.headers), [tabularData]);
 
     const vectorItems = shapeData?.items || [];
     const showLayerName = isTabular || isCad || vectorItems.length === 1;
@@ -114,50 +109,6 @@ export function UploadOptionsForm({
                 selectedIcon={options.categoryIcon || "upload"}
                 onSelectIcon={categoryIcon => onOptionsChange({ ...options, categoryIcon })}
             />
-
-            {isTabular && (
-                <Paper variant="outlined">
-                    <Stack
-                        direction="row"
-                        alignItems="center"
-                        justifyContent="space-between"
-                        spacing={SPACE.sm}
-                        sx={{ p: SPACE_ROLE.cardPadding }}
-                    >
-                        <Typography variant="caption">
-                            Layer Settings (Style, Identify &amp; Labels)
-                        </Typography>
-                        <Button
-                            size="sm"
-                            icon="settings"
-                            onClick={e => setTabSettingsAnchor(e.currentTarget)}
-                        >
-                            Configure
-                        </Button>
-                        <LayerSettingsPopover
-                            anchorEl={tabSettingsAnchor}
-                            geometryType="point"
-                            layerName={options.layerName}
-                            availableFields={tabularFields}
-                            displayField={options.displayField}
-                            identifyTitle={options.identifyTitle}
-                            symbology={tabularSym}
-                            labelConfig={options.labelConfig}
-                            onChange={patch =>
-                                onOptionsChange({
-                                    ...options,
-                                    ...(patch.name !== undefined ? { layerName: patch.name } : {}),
-                                    ...(patch.displayField !== undefined ? { displayField: patch.displayField } : {}),
-                                    ...(patch.identifyTitle !== undefined ? { identifyTitle: patch.identifyTitle } : {}),
-                                    ...(patch.symbology ? { symbology: patch.symbology } : {}),
-                                    ...(patch.labelConfig ? { labelConfig: patch.labelConfig } : {}),
-                                })
-                            }
-                            onClose={() => setTabSettingsAnchor(null)}
-                        />
-                    </Stack>
-                </Paper>
-            )}
 
             {isCad && parsedData.type === "cad" && (
                 <InlineMessage tone="warning">
