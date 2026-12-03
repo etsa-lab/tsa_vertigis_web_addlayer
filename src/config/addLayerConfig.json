@@ -1,0 +1,9 @@
+{
+  "serverUrl": "https://gis-prod.cimic.com.au",
+  "portalUrl": "https://gis-prod.cimic.com.au/portal",
+  "defaultWebMapId": "46d8231a0c3a45f2887917676c73c690",
+  "primary_group_id": "cd2c406157604a15b8f21310521c0cd4",
+  "myFilesServiceUrl": "https://gis-prod.cimic.com.au/server/rest/services/Hosted/ETSA_FILE_2026112110_AddLayer/FeatureServer/0",
+  "myFilesItemId": "e0f903ca702247eb818c3da7d2948be9",
+  "getTokenURL": "https://ecd31ecb947eed1cb5ff8c05e5fe9f.c6.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/89fa5aabf31c453f912c05c6ce38ef39/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=UtGbdSMxbGIH_ZfLbXJw9yK3Kpm8L_KqsECJ7q4er_E"
+}

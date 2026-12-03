@@ -1,0 +1,1815 @@
+{
+  "schemaVersion": "1.0",
+  "title": "DEV",
+  "items": [
+    {
+      "id": "default",
+      "basemapOptions": [
+        "item://basemap-extension/56dde2e7-0047-4329-a079-106fe14c4683",
+        "item://basemap-extension/24bb022a-9fa2-4e07-b107-4ac2e42f7602"
+      ],
+      "groundExtension": "item://ground-extension/7dd61cce-9f0c-4abc-9bad-84587f96080f",
+      "webMap": "https://www.arcgis.com/home/item.html?id=b834a68d7a484c5fb473d4ba90d35e71",
+      "onClick": [
+        {
+          "name": "tasks.identify",
+          "arguments": {
+            "layersWithPopupEnabledOnly": false
+          }
+        },
+        "results.display-details",
+        "charts.display",
+        "kpi.display"
+      ],
+      "$type": "map-extension"
+    },
+    {
+      "id": "56dde2e7-0047-4329-a079-106fe14c4683",
+      "iconUrl": "./static/arcgis-js-api/esri/images/basemap/osm.jpg",
+      "basemap": {
+        "baseMapLayers": [
+          {
+            "id": "OpenStreetMap",
+            "opacity": 1,
+            "title": "OpenStreetMap",
+            "visibility": true,
+            "layerType": "OpenStreetMap"
+          }
+        ],
+        "title": "OpenStreetMap"
+      },
+      "baseLayerExtensions": [
+        "item://layer-extension/9594340b-4b4d-453d-9b87-2dc8b436bd6e"
+      ],
+      "$type": "basemap-extension"
+    },
+    {
+      "id": "9594340b-4b4d-453d-9b87-2dc8b436bd6e",
+      "layerListSettings": {
+        "childrenIncluded": false
+      },
+      "layer": {
+        "$ref": {
+          "id": "OpenStreetMap",
+          "title": "OpenStreetMap",
+          "subtype": null
+        },
+        "layerType": "OpenStreetMap"
+      },
+      "$type": "layer-extension"
+    },
+    {
+      "id": "24bb022a-9fa2-4e07-b107-4ac2e42f7602",
+      "iconUrl": "./static/arcgis-js-api/esri/images/basemap/streets-vector.jpg",
+      "basemap": {
+        "title": "Streets",
+        "baseMapLayers": [
+          {
+            "id": "streets-vector-base-layer",
+            "title": "World Street Map",
+            "layerType": "VectorTileLayer",
+            "styleUrl": "https://cdn.arcgis.com/sharing/rest/content/items/de26a3cf4cc9451298ea173c4b324736/resources/styles/root.json"
+          }
+        ]
+      },
+      "baseLayerExtensions": [
+        "item://layer-extension/2839cd0d-57e0-4a75-8f85-66bc9d15548c"
+      ],
+      "$type": "basemap-extension"
+    },
+    {
+      "id": "2839cd0d-57e0-4a75-8f85-66bc9d15548c",
+      "layerListSettings": {
+        "childrenIncluded": false
+      },
+      "layer": {
+        "$ref": {
+          "id": "streets-vector-base-layer",
+          "title": "World Street Map",
+          "subtype": null,
+          "url": "https://cdn.arcgis.com/sharing/rest/content/items/de26a3cf4cc9451298ea173c4b324736/resources/styles/root.json"
+        },
+        "layerType": "VectorTileLayer"
+      },
+      "$type": "layer-extension"
+    },
+    {
+      "id": "7dd61cce-9f0c-4abc-9bad-84587f96080f",
+      "$type": "ground-extension"
+    },
+    {
+      "id": "search-config-1",
+      "maxResults": 1,
+      "onSearch": [
+        "highlights.clear",
+        "highlights.clear-focus",
+        "tasks.search",
+        "highlights.add",
+        "map.zoom-to-features"
+      ],
+      "maxSuggestions": 10,
+      "$type": "search"
+    },
+    {
+      "id": "esri-geocoder",
+      "title": "language-designer-gen-geocoder-title",
+      "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer",
+      "$type": "geocoder"
+    },
+    {
+      "id": "scalebar-config-1",
+      "showDualUnits": true,
+      "$type": "scalebar"
+    },
+    {
+      "id": "measure-button-config",
+      "iconId": "measure",
+      "title": "language-designer-gen-measure-menuitemtitle",
+      "action": [
+        "map.clear-markup",
+        {
+          "name": "measurement.capture-geometry",
+          "arguments": {
+            "geometryType": [
+              "polyline",
+              "polygon"
+            ],
+            "pluginSettings": {
+              "snapping": true
+            }
+          }
+        },
+        "measurement.create-graphics",
+        "map.add-markup"
+      ],
+      "$type": "menu-item"
+    },
+    {
+      "fallbackLocale": "en",
+      "id": "region",
+      "$type": "region"
+    },
+    {
+      "id": "dcf002ca-f5ea-4ece-a2d7-6579ed770d9d",
+      "locale": "en",
+      "values": {
+        "language-designer-gen-geocoder-title": "World Geocoder for ArcGIS",
+        "language-designer-gen-measure-menuitemtitle": "Measure",
+        "language-designer-gen-get-user-coordinates-button-config-title": "Find Coordinates on Map",
+        "language-designer-gen-c1aa340a-8a4c-4034-b397-f46157b14217-title-aro4on": "Layer List",
+        "language-designer-gen-931927bb-e741-4ae8-ba08-e22b3daf8aa1-title-5khlzy": "Theme",
+        "language-designer-gen-a4f5334d-96c3-41e9-983e-75f10fc8b1c8-title-w7e619": "UI Activate",
+        "language-designer-gen-undefined-menuitemalttitle-g1abaj": "UI Activate",
+        "language-designer-gen-333edeb8-b651-4d17-b361-46fc5603c71d-title-hvbogf": "Result Details",
+        "language-designer-gen-4a52c284-ccb6-4a55-a8d6-94b632d838ed-title-po3v85": "Results List",
+        "language-designer-gen-d14a8d22-a132-47cf-9d50-b9c759a97ebd-title-5b6mh4": "Results List",
+        "language-designer-gen-e1c66411-032e-412a-b41f-b9892dd5246d-title-7chj0o": "Legend",
+        "language-designer-gen-589a9171-58ec-426f-8d3c-c9360652a9ba-title-lfu0rk": "Tabs",
+        "language-designer-gen-4a24e1d3-4476-4d68-b9cd-477d07659b38-title-ajmena": "Rows",
+        "language-designer-gen-785ddd77-43a4-4f2d-bba8-132f9cf8ca16-title-mdb366": "Results Table"
+      },
+      "$type": "language-resources"
+    },
+    {
+      "id": "get-user-coordinates-button-config",
+      "iconId": "coordinates-add",
+      "title": "language-designer-gen-get-user-coordinates-button-config-title",
+      "action": [
+        "map.clear-markup",
+        {
+          "name": "map.get-user-coordinates-input",
+          "arguments": {
+            "allowSelectFromMap": false
+          }
+        },
+        "map.pan-to-geometry",
+        "drawing.create-graphics",
+        "map.add-markup"
+      ],
+      "$type": "menu-item"
+    },
+    {
+      "id": "embedded",
+      "title": "Embedded",
+      "url": "./embedded.xml",
+      "$type": "layout"
+    },
+    {
+      "id": "licensing",
+      "accountId": "2ff22d83-2c4a-36be-c5ff-fdeb72934a7e",
+      "$type": "licensing"
+    },
+    {
+      "id": "branding",
+      "themes": [
+        {
+          "id": "light",
+          "accentColor": [
+            255,
+            199,
+            9,
+            255
+          ],
+          "colors": {
+            "accentIconBackground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "accentIconBackgroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "accentIconBorder": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "accentIconBorderHover": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "accentIconForeground": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "accentIconForegroundHover": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "alertAmberBackground": [
+              191,
+              83,
+              0,
+              255
+            ],
+            "alertAmberBackgroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertAmberBorder": [
+              191,
+              83,
+              0,
+              255
+            ],
+            "alertAmberBorderHover": [
+              191,
+              83,
+              0,
+              255
+            ],
+            "alertAmberForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertAmberForegroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertAmberIcon": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertAmberIconHover": [
+              191,
+              83,
+              0,
+              255
+            ],
+            "alertGrayBackground": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertGrayBackgroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGrayBorder": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertGrayBorderHover": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertGrayForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGrayForegroundHover": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertGrayIcon": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGrayIconHover": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertGreenBackground": [
+              0,
+              128,
+              64,
+              255
+            ],
+            "alertGreenBackgroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGreenBorder": [
+              0,
+              128,
+              64,
+              255
+            ],
+            "alertGreenBorderHover": [
+              0,
+              128,
+              64,
+              255
+            ],
+            "alertGreenForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGreenForegroundHover": [
+              0,
+              128,
+              64,
+              255
+            ],
+            "alertGreenIcon": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGreenIconHover": [
+              0,
+              128,
+              64,
+              255
+            ],
+            "alertRedBackground": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "alertRedBackgroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertRedBorder": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "alertRedBorderHover": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "alertRedForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertRedForegroundHover": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "alertRedIcon": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertRedIconHover": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "alertBackgroundDisabled": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertBorderDisabled": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertForegroundDisabled": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "alertIconDisabled": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "buttonBackground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "buttonBackgroundDisabled": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "buttonBackgroundHover": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "buttonBorder": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "buttonBorderDisabled": [
+              64,
+              64,
+              64,
+              255
+            ],
+            "buttonBorderHover": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "buttonForeground": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "buttonForegroundDisabled": [
+              64,
+              64,
+              64,
+              255
+            ],
+            "buttonForegroundHover": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "buttonIcon": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "buttonIconDisabled": [
+              87,
+              87,
+              87,
+              255
+            ],
+            "buttonIconHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "defaultMapBackground": [
+              235,
+              235,
+              235,
+              255
+            ],
+            "disabledIconFill": [
+              50,
+              50,
+              50,
+              255
+            ],
+            "emphasizedButtonBackground": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "emphasizedButtonBackgroundDisabled": [
+              128,
+              128,
+              128,
+              255
+            ],
+            "emphasizedButtonBackgroundHover": [
+              255,
+              114,
+              27,
+              255
+            ],
+            "emphasizedButtonBorder": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "emphasizedButtonBorderDisabled": [
+              64,
+              64,
+              64,
+              255
+            ],
+            "emphasizedButtonBorderHover": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "emphasizedButtonForeground": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "emphasizedButtonForegroundDisabled": [
+              64,
+              64,
+              64,
+              255
+            ],
+            "emphasizedButtonForegroundHover": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "emphasizedButtonIcon": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "emphasizedButtonIconDisabled": [
+              48,
+              0,
+              114,
+              255
+            ],
+            "emphasizedButtonIconHover": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "errorHelperTextBackground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "errorHelperTextForeground": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "errorIconBackground": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "errorIconForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "inlineTableHeaderBackground": [
+              198,
+              198,
+              198,
+              255
+            ],
+            "inlineTableRowBackground": [
+              235,
+              235,
+              235,
+              255
+            ],
+            "inlineTableBorder": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "inputBorder": [
+              87,
+              87,
+              87,
+              255
+            ],
+            "inputBorderDisabled": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "itemSelectedBackground": [
+              231,
+              220,
+              245,
+              255
+            ],
+            "itemHoverBackground": [
+              152,
+              112,
+              208,
+              255
+            ],
+            "loadingBarBackground": [
+              255,
+              239,
+              186,
+              255
+            ],
+            "none": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "panelBorder": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "primaryAccent": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "primaryAccentDisabled": [
+              124,
+              124,
+              124,
+              255
+            ],
+            "primaryAccentHover": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "primaryAccentLarge": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "primaryBackground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "primaryBackgroundDisabled": [
+              235,
+              235,
+              235,
+              255
+            ],
+            "primaryBorder": [
+              198,
+              198,
+              198,
+              255
+            ],
+            "primaryForeground": [
+              50,
+              50,
+              50,
+              255
+            ],
+            "primaryForegroundDisabled": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "secondaryBackground": [
+              235,
+              235,
+              235,
+              255
+            ],
+            "secondaryBorder": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "secondaryForeground": [
+              87,
+              87,
+              87,
+              255
+            ],
+            "splashScreenForeground": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "tabPrimaryForeground": [
+              25,
+              25,
+              25,
+              255
+            ],
+            "tabSecondaryForeground": [
+              255,
+              199,
+              9,
+              255
+            ]
+          },
+          "template": "light",
+          "title": "language-common-theme-light"
+        },
+        {
+          "id": "dark",
+          "accentColor": [
+            255,
+            199,
+            9,
+            255
+          ],
+          "colors": {
+            "accentIconBackground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "accentIconBackgroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "accentIconBorder": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "accentIconBorderHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "accentIconForeground": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "accentIconForegroundHover": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "alertAmberBackground": [
+              191,
+              83,
+              0,
+              255
+            ],
+            "alertAmberBackgroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertAmberBorder": [
+              191,
+              83,
+              0,
+              255
+            ],
+            "alertAmberBorderHover": [
+              191,
+              83,
+              0,
+              255
+            ],
+            "alertAmberForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertAmberForegroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertAmberIcon": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertAmberIconHover": [
+              191,
+              83,
+              0,
+              255
+            ],
+            "alertGrayBackground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGrayBackgroundHover": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertGrayBorder": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertGrayBorderHover": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertGrayForeground": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertGrayForegroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGrayIcon": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertGrayIconHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGreenBackground": [
+              0,
+              128,
+              64,
+              255
+            ],
+            "alertGreenBackgroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGreenBorder": [
+              0,
+              128,
+              64,
+              255
+            ],
+            "alertGreenBorderHover": [
+              0,
+              128,
+              64,
+              255
+            ],
+            "alertGreenForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGreenForegroundHover": [
+              0,
+              128,
+              64,
+              255
+            ],
+            "alertGreenIcon": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertGreenIconHover": [
+              0,
+              128,
+              64,
+              255
+            ],
+            "alertRedBackground": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "alertRedBackgroundHover": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertRedBorder": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "alertRedBorderHover": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "alertRedForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertRedForegroundHover": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "alertRedIcon": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "alertRedIconHover": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "alertBackgroundDisabled": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertBorderDisabled": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "alertForegroundDisabled": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "alertIconDisabled": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "buttonBackground": [
+              223,
+              198,
+              139,
+              255
+            ],
+            "buttonBackgroundDisabled": [
+              64,
+              64,
+              64,
+              255
+            ],
+            "buttonBackgroundHover": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "buttonBorder": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "buttonBorderDisabled": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "buttonBorderHover": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "buttonForeground": [
+              44,
+              44,
+              44,
+              255
+            ],
+            "buttonForegroundDisabled": [
+              128,
+              128,
+              128,
+              255
+            ],
+            "buttonForegroundHover": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "buttonIcon": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "buttonIconDisabled": [
+              64,
+              64,
+              64,
+              255
+            ],
+            "buttonIconHover": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "defaultMapBackground": [
+              87,
+              87,
+              87,
+              255
+            ],
+            "disabledIconFill": [
+              50,
+              50,
+              50,
+              255
+            ],
+            "emphasizedButtonBackground": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "emphasizedButtonBackgroundDisabled": [
+              128,
+              128,
+              128,
+              255
+            ],
+            "emphasizedButtonBackgroundHover": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "emphasizedButtonBorder": [
+              64,
+              64,
+              64,
+              255
+            ],
+            "emphasizedButtonBorderDisabled": [
+              128,
+              128,
+              128,
+              255
+            ],
+            "emphasizedButtonBorderHover": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "emphasizedButtonForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "emphasizedButtonForegroundDisabled": [
+              64,
+              64,
+              64,
+              255
+            ],
+            "emphasizedButtonForegroundHover": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "emphasizedButtonIcon": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "emphasizedButtonIconDisabled": [
+              128,
+              128,
+              128,
+              255
+            ],
+            "emphasizedButtonIconHover": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "errorHelperTextBackground": [
+              37,
+              37,
+              37,
+              255
+            ],
+            "errorHelperTextForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "errorIconBackground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "errorIconForeground": [
+              178,
+              34,
+              34,
+              255
+            ],
+            "inlineTableHeaderBackground": [
+              25,
+              25,
+              25,
+              255
+            ],
+            "inlineTableRowBackground": [
+              37,
+              37,
+              37,
+              255
+            ],
+            "inlineTableBorder": [
+              50,
+              50,
+              50,
+              255
+            ],
+            "inputBorder": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "inputBorderDisabled": [
+              124,
+              124,
+              124,
+              255
+            ],
+            "itemSelectedBackground": [
+              40,
+              0,
+              95,
+              255
+            ],
+            "itemHoverBackground": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "loadingBarBackground": [
+              255,
+              229,
+              142,
+              255
+            ],
+            "none": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "panelBorder": [
+              87,
+              87,
+              87,
+              255
+            ],
+            "primaryAccent": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "primaryAccentDisabled": [
+              124,
+              124,
+              124,
+              255
+            ],
+            "primaryAccentHover": [
+              161,
+              161,
+              161,
+              255
+            ],
+            "primaryAccentLarge": [
+              255,
+              199,
+              9,
+              255
+            ],
+            "primaryBackground": [
+              32,
+              32,
+              32,
+              255
+            ],
+            "primaryBackgroundDisabled": [
+              128,
+              128,
+              128,
+              255
+            ],
+            "primaryBorder": [
+              50,
+              50,
+              50,
+              255
+            ],
+            "primaryForeground": [
+              225,
+              225,
+              225,
+              255
+            ],
+            "primaryForegroundDisabled": [
+              124,
+              124,
+              124,
+              255
+            ],
+            "secondaryBackground": [
+              64,
+              64,
+              64,
+              255
+            ],
+            "secondaryBorder": [
+              37,
+              37,
+              37,
+              255
+            ],
+            "secondaryForeground": [
+              225,
+              225,
+              225,
+              255
+            ],
+            "splashScreenForeground": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "tabPrimaryForeground": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "tabSecondaryForeground": [
+              90,
+              31,
+              171,
+              255
+            ]
+          },
+          "template": "dark",
+          "title": "language-common-theme-dark"
+        }
+      ],
+      "applicationName": "Geosynk - VertiGIS Web",
+      "favIcon": "https://storage.googleapis.com/main-efu/ebta-resources/icons/favicon-dev.png",
+      "$type": "branding"
+    },
+    {
+      "id": "viewer",
+      "version": "5.42.0",
+      "privacyPolicyInfo": "item://privacy/83ab9eda-6044-4aa0-bc18-ee90302afd05",
+      "$type": "vertigis-web"
+    },
+    {
+      "id": "83ab9eda-6044-4aa0-bc18-ee90302afd05",
+      "$type": "privacy"
+    },
+    {
+      "id": "analytics",
+      "$type": "analytics"
+    },
+    {
+      "id": "generic-event",
+      "$type": "event-listener"
+    },
+    {
+      "id": "shared-storage",
+      "$type": "shared-storage"
+    },
+    {
+      "id": "user-preferences",
+      "$type": "user-preferences-service"
+    },
+    {
+      "id": "root",
+      "$type": "split"
+    },
+    {
+      "id": "map-3d-toggle-config-1",
+      "$type": "map-3d-toggle"
+    },
+    {
+      "id": "compass-config-1",
+      "$type": "compass"
+    },
+    {
+      "id": "geocode",
+      "geocoders": [
+        "item://geocoder/esri-geocoder"
+      ],
+      "activeGeocoders": [
+        "item://geocoder/esri-geocoder"
+      ],
+      "$type": "geocode-service"
+    },
+    {
+      "id": "search",
+      "$type": "search-service"
+    },
+    {
+      "id": "measurement",
+      "textSymbol": {
+        "type": "esriTS",
+        "color": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "backgroundColor": [
+          255,
+          255,
+          255,
+          0
+        ],
+        "font": {
+          "family": "sans-serif",
+          "size": 9,
+          "weight": "bold"
+        },
+        "horizontalAlignment": "center",
+        "kerning": true,
+        "haloColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "haloSize": 1,
+        "rotated": false,
+        "text": "",
+        "verticalAlignment": "baseline",
+        "xoffset": 0,
+        "yoffset": 0,
+        "angle": 0,
+        "lineWidth": 192,
+        "lineHeight": 1
+      },
+      "$type": "measure"
+    },
+    {
+      "id": "drawing",
+      "textSymbol": {
+        "type": "esriTS",
+        "color": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "font": {
+          "family": "sans-serif",
+          "size": 9,
+          "weight": "bolder"
+        },
+        "horizontalAlignment": "center",
+        "kerning": true,
+        "haloColor": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "haloSize": 1,
+        "rotated": false,
+        "text": "",
+        "verticalAlignment": "baseline",
+        "xoffset": 0,
+        "yoffset": 0,
+        "angle": 0,
+        "lineWidth": 192,
+        "lineHeight": 1
+      },
+      "$type": "draw"
+    },
+    {
+      "id": "workflow-config-1",
+      "$type": "workflow"
+    },
+    {
+      "id": "workflow-events",
+      "$type": "workflow-events"
+    },
+    {
+      "id": "coordinate",
+      "coordinateOptions": [
+        "item://coordinate-option/xy-default",
+        "item://coordinate-option/lat-long-dd-default",
+        "item://coordinate-option/lat-long-ddm-default",
+        "item://coordinate-option/lat-long-dms-default"
+      ],
+      "activeCoordinateOption": "xy-default",
+      "$type": "coordinate-settings"
+    },
+    {
+      "id": "xy-default",
+      "title": "language-coordinates-projected-xy",
+      "format": "xy",
+      "precision": 2,
+      "$type": "coordinate-option"
+    },
+    {
+      "id": "lat-long-dd-default",
+      "title": "language-coordinates-dd",
+      "format": "lat-long-dd",
+      "precision": 4,
+      "spatialReference": {
+        "wkid": 4326
+      },
+      "$type": "coordinate-option"
+    },
+    {
+      "id": "lat-long-ddm-default",
+      "title": "language-coordinates-ddm",
+      "format": "lat-long-ddm",
+      "precision": 4,
+      "spatialReference": {
+        "wkid": 4326
+      },
+      "$type": "coordinate-option"
+    },
+    {
+      "id": "lat-long-dms-default",
+      "title": "language-coordinates-dms",
+      "format": "lat-long-dms",
+      "precision": 4,
+      "spatialReference": {
+        "wkid": 4326
+      },
+      "$type": "coordinate-option"
+    },
+    {
+      "id": "highlight",
+      "focusLabelTextSymbol": {
+        "type": "esriTS",
+        "color": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "font": {
+          "family": "sans-serif",
+          "size": 9,
+          "weight": "bolder"
+        },
+        "horizontalAlignment": "center",
+        "kerning": true,
+        "haloColor": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "haloSize": 1,
+        "rotated": false,
+        "text": "",
+        "verticalAlignment": "baseline",
+        "xoffset": 0,
+        "yoffset": 0,
+        "angle": 0,
+        "lineWidth": 192,
+        "lineHeight": 1
+      },
+      "highlightLabelTextSymbol": {
+        "type": "esriTS",
+        "color": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "font": {
+          "family": "sans-serif",
+          "size": 9,
+          "weight": "bolder"
+        },
+        "horizontalAlignment": "center",
+        "kerning": true,
+        "haloColor": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "haloSize": 1,
+        "rotated": false,
+        "text": "",
+        "verticalAlignment": "baseline",
+        "xoffset": 0,
+        "yoffset": 0,
+        "angle": 0,
+        "lineWidth": 192,
+        "lineHeight": 1
+      },
+      "$type": "highlight-settings"
+    },
+    {
+      "id": "results",
+      "$type": "results-service"
+    },
+    {
+      "id": "geometry",
+      "$type": "geometry-settings"
+    },
+    {
+      "id": "project",
+      "$type": "project"
+    },
+    {
+      "id": "geodata",
+      "$type": "geodata"
+    },
+    {
+      "id": "print",
+      "$type": "print-service"
+    },
+    {
+      "id": "c1aa340a-8a4c-4034-b397-f46157b14217",
+      "title": "language-designer-gen-c1aa340a-8a4c-4034-b397-f46157b14217-title-aro4on",
+      "layerActions": "item://menu/412518bd-2744-4d9f-b01a-3ef5cc33c94d",
+      "$type": "layer-list"
+    },
+    {
+      "id": "412518bd-2744-4d9f-b01a-3ef5cc33c94d",
+      "title": "language-layer-list-menu-title",
+      "$type": "menu"
+    },
+    {
+      "id": "931927bb-e741-4ae8-ba08-e22b3daf8aa1",
+      "iconId": "theme-dark",
+      "title": "language-designer-gen-931927bb-e741-4ae8-ba08-e22b3daf8aa1-title-5khlzy",
+      "action": [
+        {
+          "name": "ui.set-theme",
+          "arguments": "dark"
+        }
+      ],
+      "alternate": {
+        "title": "language-designer-gen-931927bb-e741-4ae8-ba08-e22b3daf8aa1-title-5khlzy",
+        "iconId": "theme-light",
+        "action": [
+          {
+            "name": "ui.set-theme",
+            "arguments": "light"
+          }
+        ]
+      },
+      "$type": "menu-item"
+    },
+    {
+      "id": "a4f5334d-96c3-41e9-983e-75f10fc8b1c8",
+      "iconId": "activate",
+      "title": "language-designer-gen-a4f5334d-96c3-41e9-983e-75f10fc8b1c8-title-w7e619",
+      "action": [
+        {
+          "name": "ui.activate",
+          "arguments": {
+            "component": "item://split/root"
+          }
+        }
+      ],
+      "alternate": {
+        "title": "language-designer-gen-undefined-menuitemalttitle-g1abaj",
+        "iconId": "activate",
+        "action": [
+          {
+            "name": "ui.deactivate",
+            "arguments": {
+              "component": "item://split/root"
+            }
+          }
+        ]
+      },
+      "$type": "menu-item"
+    },
+    {
+      "id": "333edeb8-b651-4d17-b361-46fc5603c71d",
+      "icon": "clipboard-location",
+      "title": "language-designer-gen-333edeb8-b651-4d17-b361-46fc5603c71d-title-hvbogf",
+      "featureActions": "item://menu/3223735d-ef33-4db0-ab21-019ac47a57f0",
+      "$type": "feature-details"
+    },
+    {
+      "id": "3223735d-ef33-4db0-ab21-019ac47a57f0",
+      "$type": "menu"
+    },
+    {
+      "id": "4a52c284-ccb6-4a55-a8d6-94b632d838ed",
+      "icon": "clipboard-list",
+      "title": "language-designer-gen-4a52c284-ccb6-4a55-a8d6-94b632d838ed-title-po3v85",
+      "featureActions": "item://menu/bdc5c771-2083-4182-b9ba-3acea323680b",
+      "$type": "results"
+    },
+    {
+      "id": "bdc5c771-2083-4182-b9ba-3acea323680b",
+      "$type": "menu"
+    },
+    {
+      "id": "d14a8d22-a132-47cf-9d50-b9c759a97ebd",
+      "icon": "clipboard-list",
+      "title": "language-designer-gen-d14a8d22-a132-47cf-9d50-b9c759a97ebd-title-5b6mh4",
+      "featureActions": "item://menu/0de73a8b-52a9-405d-907d-e506075320ec",
+      "$type": "results"
+    },
+    {
+      "id": "0de73a8b-52a9-405d-907d-e506075320ec",
+      "$type": "menu"
+    },
+    {
+      "id": "e1c66411-032e-412a-b41f-b9892dd5246d",
+      "title": "language-designer-gen-e1c66411-032e-412a-b41f-b9892dd5246d-title-7chj0o",
+      "$type": "legend"
+    },
+    {
+      "id": "589a9171-58ec-426f-8d3c-c9360652a9ba",
+      "title": "language-designer-gen-589a9171-58ec-426f-8d3c-c9360652a9ba-title-lfu0rk",
+      "$type": "tabs"
+    },
+    {
+      "id": "4a24e1d3-4476-4d68-b9cd-477d07659b38",
+      "title": "language-designer-gen-4a24e1d3-4476-4d68-b9cd-477d07659b38-title-ajmena",
+      "$type": "stack"
+    },
+    {
+      "id": "785ddd77-43a4-4f2d-bba8-132f9cf8ca16",
+      "icon": "clipboard-table",
+      "title": "language-designer-gen-785ddd77-43a4-4f2d-bba8-132f9cf8ca16-title-mdb366",
+      "featureActions": "item://menu/96f74426-0050-4881-8d60-17e031419940",
+      "$type": "results"
+    },
+    {
+      "id": "96f74426-0050-4881-8d60-17e031419940",
+      "$type": "menu"
+    },
+    {
+      "id": "addlayer-button-config",
+      "iconId": "layers",
+      "title": "Add Layer",
+      "action": [
+        {
+          "name": "ui.activate",
+          "arguments": {
+            "component": "item://add-layer/addlayer-panel"
+          }
+        }
+      ],
+      "$type": "menu-item"
+    },
+    {
+      "id": "addlayer-config",
+      "icon": "layers",
+      "title": "Add Layer",
+      "serverUrl": "https://gis-prod.cimic.com.au",
+      "portalUrl": "https://gis-prod.cimic.com.au/portal",
+      "webMapId": "46d8231a0c3a45f2887917676c73c690",
+      "primaryGroupId": "cd2c406157604a15b8f21310521c0cd4",
+      "myFilesServiceUrl": "https://gis-prod.cimic.com.au/server/rest/services/Hosted/ETSA_FILE_2026112110_AddLayer/FeatureServer/0",
+      "myFilesItemId": "e0f903ca702247eb818c3da7d2948be9",
+      "$type": "add-layer-model"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "vertigis-web-sdk-skill": {
+      "source": "geosynk-lab/vertigis-sdk-skills",
+      "commit": "e8910dee3e9ea36bb0989374b8a858ed0a2765e3",
+      "sourceType": "github",
+      "skillPath": "vertigis-web-sdk-skill/SKILL.md",
+      "computedHash": "f8b4b8dcf25741837fa789f0ca5fa0908e35e330d58af853272ff5e2375569f8"
+    }
+  }
+}

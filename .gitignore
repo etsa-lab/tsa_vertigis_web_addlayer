@@ -1,0 +1,7 @@
+build/
+node_modules/
+certs/*.pem
+.env
+.env.local
+__pycache__/
+*.pyc

@@ -1,0 +1,52 @@
+{
+    "name": "tsa_vertigis_web_addlayers",
+    "private": true,
+    "version": "1.0.0",
+    "description": "",
+    "license": "UNLICENSED",
+    "author": "",
+    "type": "module",
+    "scripts": {
+        "build": "vertigis-web-sdk build",
+        "start": "vertigis-web-sdk start",
+        "lint": "eslint src",
+        "prettier": "prettier --write \"**/*.json\" \"**/*.js\" \"**/*.ts\" \"**/*.tsx\"",
+        "cert:gen": "bash ./certs/generate-cert.sh",
+        "verify:styles": "python3 scripts/verify_zero_cosmetic_sx.py",
+        "auth:portal": "node ./scripts/configure-portal.js",
+        "start:remote": "bash ./start.sh remote",
+        "skill:add": "npx --yes skills add geosynk-lab/vertigis-sdk-skills --skill vertigis-web-sdk-skill -y",
+        "skills:add": "npx --yes skills add geosynk-lab/vertigis-sdk-skills -y"
+    },
+    "dependencies": {
+        "@emotion/react": "^11.11.0",
+        "@emotion/styled": "^11.11.0",
+        "@geosynk/vsw-ui": "github:geosynk-lab/vsw-ui",
+        "@mui/material": "7.3.11",
+        "@tmcw/togeojson": "7.1.4",
+        "lucide-react": "1.76.0",
+        "pdf-lib": "1.17.1",
+        "pdfjs-dist": "3.11.174",
+        "react-colorful": "5.8.1",
+        "shpjs": "6.2.0"
+    },
+    "devDependencies": {
+        "@types/shpjs": "3.4.7",
+        "@vertigis/web": "^5.42.0",
+        "@vertigis/web-sdk": "latest",
+        "prettier": "~3.5.3",
+        "typescript": "^6.0.3"
+    },
+    "overrides": {
+        "xlsx": "npm:@e965/xlsx@^0.20.3"
+    },
+    "pnpm": {
+        "overrides": {
+            "xlsx": "npm:@e965/xlsx@^0.20.3"
+        }
+    },
+    "allowScripts": {
+        "@mui/x-telemetry": false,
+        "@vaadin/vaadin-usage-statistics": false
+    }
+}

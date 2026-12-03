@@ -1,0 +1,15 @@
+nodeLinker: hoisted
+
+overrides:
+  xlsx: "npm:@e965/xlsx@^0.20.3"
+
+blockExoticSubdeps: false
+
+allowBuilds:
+  "@geosynk/vsw-ui@https://codeload.github.com/geosynk-lab/vsw-ui/tar.gz/e3b9b5513a78fcdcabbe6e4592d82fcfec1a002b": true
+  "@geosynk/vsw-ui": true
+  canvas: false
+  "@mui/x-telemetry": false
+  "@vaadin/vaadin-usage-statistics": false
+  playwright-chromium: true
+  unrs-resolver: true
