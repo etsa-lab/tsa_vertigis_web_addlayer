@@ -1,3 +1,4 @@
+import type { MapModel } from "@vertigis/web/mapping";
 import {
     ComponentModelBase,
     importModel,
@@ -5,7 +6,6 @@ import {
     type ComponentModelProperties,
     type PropertyDefs,
 } from "@vertigis/web/models";
-import type { MapModel } from "@vertigis/web/mapping";
 import {
     DEFAULT_CATALOG_WEBMAP_ID,
     DEFAULT_PORTAL_URL,
@@ -58,6 +58,58 @@ export class CustomWidgetModel extends ComponentModelBase<CustomWidgetModelPrope
     symbologyLayoutId?: string;
     symbology_layout_id?: string;
     getTokenUrl?: string;
+
+    public updateConfig(next: Partial<CustomWidgetConfig>): void {
+        if (next.webMapId !== undefined) this.webMapId = extractWebMapId(next.webMapId);
+        if (next.primary_group_id !== undefined || next.primaryGroupId !== undefined) {
+            this.primaryGroupId = extractGroupId(next.primary_group_id ?? next.primaryGroupId);
+        }
+        if (next.server_url !== undefined || next.serverUrl !== undefined) {
+            this.serverUrl = normalizeServerUrl(next.server_url ?? next.serverUrl);
+        }
+        if (next.portal_url !== undefined || next.portalUrl !== undefined) {
+            this.portalUrl = normalizePortalUrl(next.portal_url ?? next.portalUrl, this.serverUrl);
+        }
+        if (next.my_files_service_url !== undefined || next.myFilesServiceUrl !== undefined) {
+            this.myFilesServiceUrl = (next.my_files_service_url ?? next.myFilesServiceUrl ?? DEFAULT_MY_FILES_SERVICE_URL).trim();
+        }
+        if (next.my_files_item_id !== undefined || next.myFilesItemId !== undefined) {
+            this.myFilesItemId = (next.my_files_item_id ?? next.myFilesItemId ?? DEFAULT_MY_FILES_ITEM_ID).trim();
+        }
+        if (next.symbology_layout_id !== undefined || next.symbologyLayoutId !== undefined) {
+            const raw = (next.symbology_layout_id ?? next.symbologyLayoutId ?? "").trim();
+            this.symbologyLayoutId = raw || undefined;
+        }
+        if (next.getTokenUrl !== undefined) this.getTokenUrl = next.getTokenUrl || undefined;
+    }
+
+    public async openLayerStyler(layerId: string, layer?: unknown, layoutIdOverride?: string): Promise<boolean> {
+        let handled = false;
+        try {
+            const cmd = this.messages.command<{ layerId?: string; layers?: unknown[] }>("layer-styler.open");
+            const payload = layer ? { layerId, layers: [layer] } : { layerId };
+            if (cmd.canExecute(payload)) {
+                await cmd.execute(payload);
+                handled = true;
+            }
+        } catch {
+            // Host command not registered or failed; check layout activation below.
+        }
+
+        const layoutId = (layoutIdOverride ?? this.symbologyLayoutId)?.trim();
+        if (layoutId) {
+            try {
+                const activateCmd = this.messages.commands.ui.activate;
+                if (activateCmd.canExecute(layoutId)) {
+                    await activateCmd.execute(layoutId);
+                    handled = true;
+                }
+            } catch {
+                // Ignore activation failure if host layout ID is unavailable.
+            }
+        }
+        return handled;
+    }
 
     protected override _getSerializableProperties(): PropertyDefs<CustomWidgetModelProperties> {
         return {
@@ -117,58 +169,6 @@ export class CustomWidgetModel extends ComponentModelBase<CustomWidgetModelPrope
             this.symbology_layout_id?.trim() ||
             this.symbologyLayoutId?.trim() ||
             undefined;
-    }
-
-    public updateConfig(next: Partial<CustomWidgetConfig>): void {
-        if (next.webMapId !== undefined) this.webMapId = extractWebMapId(next.webMapId);
-        if (next.primary_group_id !== undefined || next.primaryGroupId !== undefined) {
-            this.primaryGroupId = extractGroupId(next.primary_group_id ?? next.primaryGroupId);
-        }
-        if (next.server_url !== undefined || next.serverUrl !== undefined) {
-            this.serverUrl = normalizeServerUrl(next.server_url ?? next.serverUrl);
-        }
-        if (next.portal_url !== undefined || next.portalUrl !== undefined) {
-            this.portalUrl = normalizePortalUrl(next.portal_url ?? next.portalUrl, this.serverUrl);
-        }
-        if (next.my_files_service_url !== undefined || next.myFilesServiceUrl !== undefined) {
-            this.myFilesServiceUrl = (next.my_files_service_url ?? next.myFilesServiceUrl ?? DEFAULT_MY_FILES_SERVICE_URL).trim();
-        }
-        if (next.my_files_item_id !== undefined || next.myFilesItemId !== undefined) {
-            this.myFilesItemId = (next.my_files_item_id ?? next.myFilesItemId ?? DEFAULT_MY_FILES_ITEM_ID).trim();
-        }
-        if (next.symbology_layout_id !== undefined || next.symbologyLayoutId !== undefined) {
-            const raw = (next.symbology_layout_id ?? next.symbologyLayoutId ?? "").trim();
-            this.symbologyLayoutId = raw || undefined;
-        }
-        if (next.getTokenUrl !== undefined) this.getTokenUrl = next.getTokenUrl || undefined;
-    }
-
-    public async openLayerStyler(layerId: string, layer?: unknown): Promise<boolean> {
-        let handled = false;
-        try {
-            const cmd = this.messages.command<{ layerId?: string; layers?: unknown[] }>("layer-styler.open");
-            const payload = layer ? { layerId, layers: [layer] } : { layerId };
-            if (cmd.canExecute(payload)) {
-                await cmd.execute(payload);
-                handled = true;
-            }
-        } catch {
-            // Host command not registered or failed; check layout activation below.
-        }
-
-        const layoutId = this.symbologyLayoutId?.trim();
-        if (layoutId) {
-            try {
-                const activateCmd = this.messages.commands.ui.activate;
-                if (activateCmd.canExecute(layoutId)) {
-                    await activateCmd.execute(layoutId);
-                    handled = true;
-                }
-            } catch {
-                // Ignore activation failure if host layout ID is unavailable.
-            }
-        }
-        return handled;
     }
 }
 

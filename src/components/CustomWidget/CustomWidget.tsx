@@ -31,7 +31,7 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
     useWatchAndRerender(model, [
         "title", "map", "webMapId", "primaryGroupId", "primary_group_id",
         "serverUrl", "server_url", "portalUrl", "portal_url",
-        "myFilesServiceUrl", "my_files_service_url", "myFilesItemId", "my_files_item_id", "getTokenUrl",
+        "myFilesServiceUrl", "my_files_service_url", "myFilesItemId", "my_files_item_id", "symbologyLayoutId", "getTokenUrl",
     ]);
 
     const refreshMyFilesRef = React.useRef<() => Promise<void>>(async () => {});
@@ -75,24 +75,18 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
             if (!model.map) return false;
             const layer = findLayerOnMap(model.map, node);
             if (!layer?.id) return false;
-            const openedByHost = await model.openLayerStyler(layer.id, layer);
-            if (openedByHost || model.symbologyLayoutId) return openedByHost;
+            const symId = (props.symbologyLayoutId ?? props["symbology-layout-id"] ?? model.symbologyLayoutId)?.trim();
+            const openedByHost = await model.openLayerStyler(layer.id, layer, symId);
+            if (openedByHost || symId) return openedByHost;
             setSymbologyLayerId(layer.id);
             return true;
         },
-        [model]
+        [model, props]
     );
 
     const { handleDeleteMyFileAndLayers, handleExit } = useAddLayerPanelActions({
-        model,
-        propsId: props.id,
-        isPanelActive: props.active !== false,
-        myFiles,
-        clearSelection,
-        setFiltersOpen,
-        resetLoadingForExit,
-        refreshCatalog,
-        handleRemoveBatch,
+        model, propsId: props.id, isPanelActive: props.active !== false,
+        myFiles, clearSelection, setFiltersOpen, resetLoadingForExit, refreshCatalog, handleRemoveBatch,
     });
 
     const panelState =

@@ -2,6 +2,7 @@ import {
     ActiveFilters,
     Button,
     Chip,
+    Icon,
     IconButton,
     SearchField,
     SPACE,
@@ -224,7 +225,7 @@ export function AddLayerSearchToolbar({
                                     <Button
                                         size="sm"
                                         variant="secondary"
-                                        icon={allActiveHidden ? "hide" : "show"}
+                                        icon={<Icon name={allActiveHidden ? "hide" : "show"} size="sm" />}
                                         onClick={onToggleAllActiveVisibility}
                                     >
                                         {activeOnMapCount}

@@ -1,4 +1,4 @@
-import { Button, IconButton, SPACE } from "@geosynk/vsw-ui";
+import { Button, Icon, IconButton, SPACE } from "@geosynk/vsw-ui";
 import { Stack, Tooltip } from "@mui/material";
 import { CircleCheck, CircleDashed, LayersMinus } from "lucide-react";
 import * as React from "react";
@@ -114,7 +114,7 @@ export function AddLayerGroupActions({
                         <Button
                             size="sm"
                             variant="ghost"
-                            icon={allHidden ? "hide" : "show"}
+                            icon={<Icon name={allHidden ? "hide" : "show"} size="sm" />}
                             onClick={e => {
                                 e.stopPropagation();
                                 onToggleBatchVisibility(activeLayers.length > 0 ? activeLayers : allLayers);

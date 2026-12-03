@@ -17,6 +17,7 @@ export interface CustomWidgetEndpointProps {
     portalUrl?: string; portal_url?: string; "portal-url"?: string;
     myFilesServiceUrl?: string; my_files_service_url?: string; "my-files-service-url"?: string;
     myFilesItemId?: string; my_files_item_id?: string; "my-files-item-id"?: string;
+    symbologyLayoutId?: string; symbology_layout_id?: string; "symbology-layout-id"?: string;
 }
 
 export function useCustomWidgetEndpoints(props: CustomWidgetEndpointProps, model: CustomWidgetModel, refreshMyFiles: () => Promise<void>) {
