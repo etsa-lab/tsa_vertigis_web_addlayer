@@ -24,9 +24,13 @@ export function getEsriMap(mapModel: MapModel): any {
 
 export function findOrCreateGroupLayer(parent: any, title: string): GroupLayer {
     const layers = parent.layers;
-    const existing = layers ? layers.find((l: Layer) => l.type === "group" && l.title?.trim().toLowerCase() === title.trim().toLowerCase()) : null;
+    const normTitle = title.trim().toLowerCase();
+    const existing = layers?.find?.(
+        (l: Layer) => l.type === "group" && Boolean((l as any).__addLayerManaged) && l.title?.trim().toLowerCase() === normTitle
+    );
     if (existing) return existing as GroupLayer;
     const newGroup = new GroupLayer({ title, listMode: "show", visibilityMode: "independent", visible: true });
+    (newGroup as any).__addLayerManaged = true;
     if (typeof parent.add === "function") parent.add(newGroup);
     else if (layers?.add) layers.add(newGroup);
     return newGroup;
@@ -112,6 +116,7 @@ export async function addLayerToMap(mapModel: MapModel, node: LayerNode, token?:
     ]);
     const hybridLayer = await createHybridMapLayer(node, spec, currentToken);
     (hybridLayer as any).__addLayerNodeId = node.id;
+    (hybridLayer as any).__addLayerManaged = true;
     const mainGroup = findOrCreateGroupLayer(map, node.mainGroup);
     mainGroup.visible = true;
 
@@ -163,7 +168,7 @@ function detachChildLayer(parent: any, child: any): void {
 }
 
 function pruneEmptyParentGroups(map: any, parent: any): void {
-    if (!parent || parent === map || (parent.layers?.length ?? 0) > 0) return;
+    if (!parent || parent === map || !parent.__addLayerManaged || (parent.layers?.length ?? 0) > 0) return;
     const grandParent = parent.parent || map;
     detachChildLayer(grandParent, parent);
     if (grandParent !== map) pruneEmptyParentGroups(map, grandParent);
@@ -181,7 +186,10 @@ export function removeLayerFromMap(mapModel: MapModel, node: LayerNode): boolean
 
 export function removeGroupLayerFromMap(mapModel: MapModel, groupTitle: string): boolean {
     const map = getEsriMap(mapModel);
-    const group = map?.layers?.find ? map.layers.find((l: Layer) => l.type === "group" && l.title?.trim().toLowerCase() === groupTitle.trim().toLowerCase()) : null;
+    const normTitle = groupTitle.trim().toLowerCase();
+    const group = map?.layers?.find?.(
+        (l: Layer) => l.type === "group" && Boolean((l as any).__addLayerManaged) && l.title?.trim().toLowerCase() === normTitle
+    );
     if (!group) return false;
     detachChildLayer(map, group);
     return true;

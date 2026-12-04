@@ -25,14 +25,14 @@ export function AddLayerFooter({
     return (
         <ButtonBar
             start={
-                <Button variant="secondary" size="md" icon="exit" onClick={onExit}>
+                <Button variant="secondary" size="sm" icon="exit" onClick={onExit}>
                     Exit
                 </Button>
             }
         >
             <Button
                 variant="primary"
-                size="md"
+                size="sm"
                 icon="add"
                 loading={isAdding}
                 disabled={selectedCount === 0 || isAdding}

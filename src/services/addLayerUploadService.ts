@@ -203,6 +203,7 @@ export async function addUploadedLayersToMap(
     layers.forEach((layer, idx) => {
         const assignedId = nodeIds?.[idx] || `upload_${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${layer.title}`;
         (layer as any).__addLayerNodeId = assignedId;
+        (layer as any).__addLayerManaged = true;
         if (typeof mainGroup.add === "function") mainGroup.add(layer);
         else if (mainGroup.layers?.add) mainGroup.layers.add(layer);
 

@@ -159,7 +159,13 @@ function findChildByTitle(parent: any, title: string): any {
     const col = parent?.layers || parent;
     if (!col?.find) return null;
     const target = title.trim().toLowerCase();
-    return col.find((l: Layer) => l.title?.trim().toLowerCase() === target) || null;
+    return (
+        col.find(
+            (l: Layer) =>
+                Boolean((l as any).__addLayerManaged || (l as any).__addLayerNodeId) &&
+                l.title?.trim().toLowerCase() === target
+        ) || null
+    );
 }
 
 function syncGroupInternalOrder(

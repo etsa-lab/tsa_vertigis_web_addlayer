@@ -63,7 +63,7 @@ export function UploadPreviewTable({ data, xField, yField }: Props): React.React
                 columns={columns}
                 rows={rows}
                 rowKey={row => row.__rowId}
-                dense
+                size="sm"
                 maxHeight={200}
                 emptyTitle="No rows found in file"
             />

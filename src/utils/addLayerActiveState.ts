@@ -70,19 +70,24 @@ export function activeMapStatesEqual(a: ActiveLayerMapState, b: ActiveLayerMapSt
     );
 }
 
+function isAddLayerManaged(item: any, inManagedGroup: boolean): boolean {
+    return inManagedGroup || Boolean(item?.__addLayerManaged) || Boolean(item?.__addLayerNodeId);
+}
+
 export function findLayerOnEsriMap(map: any, target: LayerNode | string): Layer | null {
     if (!map?.layers) return null;
     if (typeof target === "string") {
         const targetTitle = norm(target);
-        const byTitle = (col: any): Layer | null => {
+        const byTitle = (col: any, inManaged: boolean): Layer | null => {
             for (const item of col.toArray ? col.toArray() : col) {
                 const isComposite = Boolean((item as any).__isCompositeUpload);
-                if ((item.type !== "group" || isComposite) && norm(item.title) === targetTitle) return item;
-                if (!isComposite && item.layers?.length) { const f = byTitle(item.layers); if (f) return f; }
+                const managed = isAddLayerManaged(item, inManaged);
+                if (managed && (item.type !== "group" || isComposite) && norm(item.title) === targetTitle) return item;
+                if (!isComposite && item.layers?.length) { const f = byTitle(item.layers, managed); if (f) return f; }
             }
             return null;
         };
-        return byTitle(map.layers);
+        return byTitle(map.layers, false);
     }
 
     const { fullKey, leafKey } = getNodeGroupTitleKeys(target);
@@ -90,13 +95,14 @@ export function findLayerOnEsriMap(map: any, target: LayerNode | string): Layer 
     let groupMatch: Layer | null = null;
     let rootFallback: Layer | null = null;
 
-    const searchNode = (col: any, parents: string[]): Layer | null => {
+    const searchNode = (col: any, parents: string[], inManaged: boolean): Layer | null => {
         for (const item of col.toArray ? col.toArray() : col) {
             const isComposite = Boolean((item as any).__isCompositeUpload);
-            if (item.type !== "group" || isComposite) {
+            const managed = isAddLayerManaged(item, inManaged);
+            if (managed && (item.type !== "group" || isComposite)) {
                 const taggedId = (item as any).__addLayerNodeId as string | undefined;
                 if (taggedId && taggedId === target.id) return item;
-                if (!taggedId && norm(item.title) === normTitle) {
+                if (norm(item.title) === normTitle) {
                     const chain = parents.map(p => norm(p)).filter(Boolean);
                     const itemFull = chain.length ? `${chain.join("::")}::${normTitle}` : normTitle;
                     const itemLeaf = chain.length ? `${chain[chain.length - 1]}::${normTitle}` : normTitle;
@@ -105,13 +111,13 @@ export function findLayerOnEsriMap(map: any, target: LayerNode | string): Layer 
                 }
             }
             if (!isComposite && item.layers?.length) {
-                const exact = searchNode(item.layers, item.title ? [...parents, item.title] : parents);
+                const exact = searchNode(item.layers, item.title ? [...parents, item.title] : parents, managed);
                 if (exact) return exact;
             }
         }
         return null;
     };
-    return searchNode(map.layers, []) || groupMatch || rootFallback;
+    return searchNode(map.layers, [], false) || groupMatch || rootFallback;
 }
 
 export function collectActiveLayerState(mapModel: MapModel): ActiveLayerMapState {
@@ -121,11 +127,12 @@ export function collectActiveLayerState(mapModel: MapModel): ActiveLayerMapState
     const map = (mapModel as any)?.map || mapModel?.view?.map;
     if (!map?.layers) return EMPTY_ACTIVE_MAP_STATE;
 
-    const collect = (col: any, parents: string[], parentHidden: boolean) => {
+    const collect = (col: any, parents: string[], parentHidden: boolean, inManaged: boolean) => {
         for (const item of col.toArray ? col.toArray() : col) {
             const isComposite = Boolean((item as any).__isCompositeUpload);
+            const managed = isAddLayerManaged(item, inManaged);
             const isHidden = parentHidden || !item.visible;
-            if ((item.type !== "group" || isComposite) && item.title) {
+            if (managed && (item.type !== "group" || isComposite) && item.title) {
                 const taggedId = (item as any).__addLayerNodeId as string | undefined;
                 const normTitle = norm(item.title);
                 const chain = parents.map(p => norm(p)).filter(Boolean);
@@ -141,9 +148,9 @@ export function collectActiveLayerState(mapModel: MapModel): ActiveLayerMapState
                 if (leafKey && leafKey !== fullKey) { activeGroupTitles.add(leafKey); if (isHidden) hiddenGroupTitles.add(leafKey); }
                 if (chain.length === 0) { activeTitles.add(item.title); if (isHidden) hiddenTitles.add(item.title); }
             }
-            if (!isComposite && item.layers) collect(item.layers, item.title ? [...parents, item.title] : parents, isHidden);
+            if (!isComposite && item.layers) collect(item.layers, item.title ? [...parents, item.title] : parents, isHidden, managed);
         }
     };
-    collect(map.layers, [], false);
+    collect(map.layers, [], false, false);
     return { activeIds, hiddenIds, activeGroupTitles, hiddenGroupTitles, taggedGroupTitles, activeTitles, hiddenTitles };
 }

@@ -101,8 +101,7 @@ export function UploadLayerListItem({
                     sx={{ width: 96, justifyContent: "center" }}
                 >
                     <Globe size={11} aria-hidden />
-                    {/* vertigis-rule-disable NO_COSMETIC_SX -- user-requested compact 11px CRS metadata below vsw-ui 12px caption floor */}
-                    <Typography component="span" variant="caption" color="inherit" noWrap sx={{ fontSize: "11px" }}>
+                    <Typography component="span" variant="micro" color="inherit" noWrap>
                         {formatCompactPrjLabel(item.detectedPrjName, item.detectedCrs)}
                     </Typography>
                 </Box>
@@ -110,6 +109,7 @@ export function UploadLayerListItem({
                 <Box onClick={e => e.stopPropagation()} sx={{ width: 136 }}>
                     <Select<SupportedCrs>
                         size="sm"
+                        ariaLabel={`Coordinate system for ${item.name}`}
                         options={CRS_SELECT_OPTIONS}
                         value={item.selectedCrs || "EPSG:28355"}
                         onChange={crs => onChangeCrs?.(originalIndex, crs)}
@@ -118,8 +118,7 @@ export function UploadLayerListItem({
                 </Box>
             )}
             <Box sx={{ width: 48, textAlign: "right" }}>
-                {/* vertigis-rule-disable NO_COSMETIC_SX -- user-requested compact 11px feature count below vsw-ui 12px caption floor */}
-                <Typography variant="caption" color="text.secondary" noWrap sx={{ fontVariantNumeric: "tabular-nums", fontSize: "11px" }}>
+                <Typography variant="micro" color="text.secondary" noWrap sx={{ fontVariantNumeric: "tabular-nums" }}>
                     {countMeta}
                 </Typography>
             </Box>
@@ -178,7 +177,7 @@ export function UploadLayerListItem({
                                         placement="top"
                                     >
                                         <Box component="span" sx={{ flexShrink: 0, display: "inline-flex" }}>
-                                            <StatusBadge label="Exists" tone="warning" />
+                                            <StatusBadge label="Exists" tone="warning" size="sm" />
                                         </Box>
                                     </Tooltip>
                                 )}

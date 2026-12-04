@@ -113,49 +113,51 @@ export function AddLayerSearchToolbar({
     const isFilteringActive = statusFilter === "active";
 
     return (
-        <Stack spacing={SPACE.xs} sx={{ width: "100%" }}>
+        <Stack
+            spacing={SPACE.xs}
+            sx={{
+                width: "100%",
+                "& .vsui-toolbar": { pt: SPACE.xs, pb: SPACE.xs },
+                "& .vsui-toolbar .MuiIconButton-root.vsui-size-sm": {
+                    width: 24, height: 24,
+                    "& svg": { width: 14, height: 14 },
+                },
+                "& .vsui-toolbar .MuiInputBase-input": {
+                    // vertigis-rule-disable NO_COSMETIC_SX -- user-requested smaller searchbar text and placeholder
+                    fontSize: "12px",
+                },
+                "& .vsui-toolbar .MuiBadge-badge": {
+                    // vertigis-rule-disable NO_COSMETIC_SX -- compact toolbar badge counter
+                    fontSize: "10px", minWidth: 14, height: 14, paddingInline: "3px",
+                },
+            }}
+        >
             <Toolbar
                 divided={!showSecondaryRow}
                 end={
                     <Stack direction="row" spacing={SPACE.xs} alignItems="center">
                         {onOpenUpload && (
-                            <IconButton
-                                size="sm"
-                                variant="outlined"
-                                icon="upload"
-                                label="Upload"
-                                onClick={onOpenUpload}
-                            />
+                            <IconButton size="sm" variant="outlined" icon="upload" label="Upload" onClick={onOpenUpload} />
                         )}
                         {onToggleMyFiles && (
                             <IconButton
-                                size="sm"
-                                variant="outlined"
-                                icon={<Users size={16} />}
-                                selected={myFilesVisible}
-                                badge={myFilesCount > 0 ? myFilesCount : undefined}
+                                size="sm" variant="outlined" icon={<Users size={14} />}
+                                selected={myFilesVisible} badge={myFilesCount > 0 ? myFilesCount : undefined}
                                 label={myFilesVisible ? "Hide My Files in list" : "Show My Files & Shared Layers"}
                                 onClick={onToggleMyFiles}
                             />
                         )}
                         {onToggleReorderMode && (
                             <IconButton
-                                size="sm"
-                                variant="outlined"
-                                icon="sort"
-                                selected={reorderMode}
+                                size="sm" variant="outlined" icon="sort" selected={reorderMode}
                                 label={reorderMode ? "Done reordering groups & layers" : "Reorder groups & layers"}
                                 onClick={onToggleReorderMode}
                             />
                         )}
                         {onRefreshCatalog && (
                             <IconButton
-                                size="sm"
-                                variant="outlined"
-                                icon="refresh"
-                                disabled={isRefreshing}
-                                label="Refresh WebMap catalog"
-                                onClick={onRefreshCatalog}
+                                size="sm" variant="outlined" icon="refresh" disabled={isRefreshing}
+                                label="Refresh WebMap catalog" onClick={onRefreshCatalog}
                             />
                         )}
                     </Stack>
@@ -165,7 +167,7 @@ export function AddLayerSearchToolbar({
                     size="sm"
                     value={searchQuery}
                     onChange={onSearchChange}
-                    placeholder="Search layer, group, or subgroup..."
+                    placeholder="Layer, group..."
                     label="Search layers"
                     loading={isRefreshing}
                     onFilterClick={onToggleFilters}
@@ -180,34 +182,22 @@ export function AddLayerSearchToolbar({
                     alignItems="center"
                     justifyContent="space-between"
                     spacing={SPACE.sm}
-                    sx={{ px: SPACE.lg, pt: SPACE.xs, pb: SPACE.xs }}
+                    sx={{ px: SPACE.lg, pt: SPACE.none, pb: SPACE.xs }}
                 >
                     <Stack direction="row" alignItems="center" spacing={SPACE.xs} sx={{ flex: 1, minWidth: 0 }}>
                         {filterItems.length > 0 && (
-                            <ActiveFilters
-                                items={filterItems}
-                                onRemove={handleRemoveFilter}
-                                onClearAll={onResetFilters}
-                            />
+                            <ActiveFilters items={filterItems} onRemove={handleRemoveFilter} onClearAll={onResetFilters} />
                         )}
                     </Stack>
 
                     <Stack direction="row" alignItems="center" spacing={SPACE.xs} sx={{ flexShrink: 0 }}>
                         {selectedCount > 0 && (
-                            <Chip
-                                label={`${selectedCount} selected`}
-                                icon="check"
-                                selected
-                                onRemove={onClearSelection}
-                            />
+                            <Chip label={`${selectedCount} selected`} icon="check" selected onRemove={onClearSelection} />
                         )}
                         {activeOnMapCount > 0 && (
                             <>
                                 <IconButton
-                                    size="sm"
-                                    variant="outlined"
-                                    icon="layers"
-                                    selected={isFilteringActive}
+                                    size="sm" variant="outlined" icon="layers" selected={isFilteringActive}
                                     label={
                                         isFilteringActive
                                             ? `Showing ${activeOnMapCount} layers on map (click to show all)`
@@ -223,8 +213,8 @@ export function AddLayerSearchToolbar({
                                     }
                                 >
                                     <Button
-                                        size="sm"
-                                        variant="secondary"
+                                        size="sm" variant="secondary"
+                                        className={!allActiveHidden ? "addlayer-eye-visible" : undefined}
                                         icon={<Icon name={allActiveHidden ? "hide" : "show"} size="sm" />}
                                         onClick={onToggleAllActiveVisibility}
                                     >
@@ -232,9 +222,7 @@ export function AddLayerSearchToolbar({
                                     </Button>
                                 </Tooltip>
                                 <IconButton
-                                    size="sm"
-                                    variant="danger"
-                                    icon={<LayersMinus size={16} />}
+                                    size="sm" variant="danger" icon={<LayersMinus size={16} />}
                                     label={`Remove all ${activeOnMapCount} active layers from map`}
                                     onClick={onRemoveAllActive}
                                 />

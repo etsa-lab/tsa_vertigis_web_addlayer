@@ -19,7 +19,7 @@ importers:
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.2.18)(react@19.2.5)(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.5)(supports-color@8.1.1)
       '@geosynk/vsw-ui':
         specifier: github:geosynk-lab/vsw-ui
-        version: https://codeload.github.com/geosynk-lab/vsw-ui/tar.gz/e3b9b5513a78fcdcabbe6e4592d82fcfec1a002b(e9624e6bc31f245c06185aff82d1ca0a)
+        version: https://codeload.github.com/geosynk-lab/vsw-ui/tar.gz/98f3e4222e071245a29b71becb1b221990153314(e9624e6bc31f245c06185aff82d1ca0a)
       '@mui/material':
         specifier: 7.3.11
         version: 7.3.11(@emotion/react@11.14.0(@types/react@19.2.18)(react@19.2.5)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.2.18)(react@19.2.5)(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.5)(supports-color@8.1.1))(@types/react@19.2.18)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
@@ -584,9 +584,10 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@geosynk/vsw-ui@https://codeload.github.com/geosynk-lab/vsw-ui/tar.gz/e3b9b5513a78fcdcabbe6e4592d82fcfec1a002b':
-    resolution: {gitHosted: true, integrity: sha512-rcdtTT4djkacD9d5Bc+PNwlo4ujqSDaOpnvAAkiVtzmFGAQH0RxtYFkWcFb+bHMdKI72nOclQYv2sbNj4R6aIA==, tarball: https://codeload.github.com/geosynk-lab/vsw-ui/tar.gz/e3b9b5513a78fcdcabbe6e4592d82fcfec1a002b}
-    version: 0.9.1
+  '@geosynk/vsw-ui@https://codeload.github.com/geosynk-lab/vsw-ui/tar.gz/98f3e4222e071245a29b71becb1b221990153314':
+    resolution: {gitHosted: true, integrity: sha512-hkcBoXNc6yWxCuuPwUYfLiacDhb3bWZcPW3XxflzOYYlsGWi1OQMnFAJRjj7Ixi5RFVtcZAMXMbnA5rRZCnd/g==, tarball: https://codeload.github.com/geosynk-lab/vsw-ui/tar.gz/98f3e4222e071245a29b71becb1b221990153314}
+    version: 0.14.0
+    hasBin: true
     peerDependencies:
       '@emotion/react': ^11.11.0
       '@emotion/styled': ^11.11.0
@@ -6380,7 +6381,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@geosynk/vsw-ui@https://codeload.github.com/geosynk-lab/vsw-ui/tar.gz/e3b9b5513a78fcdcabbe6e4592d82fcfec1a002b(e9624e6bc31f245c06185aff82d1ca0a)':
+  '@geosynk/vsw-ui@https://codeload.github.com/geosynk-lab/vsw-ui/tar.gz/98f3e4222e071245a29b71becb1b221990153314(e9624e6bc31f245c06185aff82d1ca0a)':
     dependencies:
       '@emotion/react': 11.14.0(@types/react@19.2.18)(react@19.2.5)(supports-color@8.1.1)
       '@emotion/styled': 11.14.1(@emotion/react@11.14.0(@types/react@19.2.18)(react@19.2.5)(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.5)(supports-color@8.1.1)

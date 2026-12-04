@@ -1,4 +1,4 @@
-import { BusyOverlay, ErrorBoundary, SidebarPanel, VsuiThemeProvider } from "@geosynk/vsw-ui";
+import { BusyOverlay, COLOR, ErrorBoundary, SidebarPanel, VsuiThemeProvider } from "@geosynk/vsw-ui";
 import { Box } from "@mui/material";
 import type { LayoutElementProperties } from "@vertigis/web/components";
 import { LayoutElement } from "@vertigis/web/components";
@@ -8,10 +8,7 @@ import * as React from "react";
 
 import { useAddLayerCatalog } from "../../hooks/useAddLayerCatalog";
 import { useAddLayerPanelActions } from "../../hooks/useAddLayerPanelActions";
-import {
-    type CustomWidgetEndpointProps,
-    useCustomWidgetEndpoints,
-} from "../../hooks/useCustomWidgetEndpoints";
+import { type CustomWidgetEndpointProps, useCustomWidgetEndpoints } from "../../hooks/useCustomWidgetEndpoints";
 import { findLayerOnMap } from "../../services/addLayerMapService";
 import type { LayerNode } from "../../types/addLayer";
 import type { CustomWidgetModel } from "./CustomWidgetModel";
@@ -22,9 +19,7 @@ import { AddLayerOverlays, buildLayerAddedToast, buildLayerErrorToast, type Laye
 import { AddLayerSearchToolbar } from "./components/AddLayerSearchToolbar";
 import { EmbeddedSymbologyPanel } from "./components/EmbeddedSymbologyPanel";
 
-export interface CustomWidgetProps
-    extends LayoutElementProperties<CustomWidgetModel>,
-        CustomWidgetEndpointProps {}
+export interface CustomWidgetProps extends LayoutElementProperties<CustomWidgetModel>, CustomWidgetEndpointProps {}
 
 function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
     const { model } = props;
@@ -116,9 +111,21 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
                 ...(typeof props.style === "object" ? props.style : {}),
             }}
         >
-            <Box sx={{ position: "relative", width: "100%", height: "100%", minHeight: 0 }}>
+            <Box
+                sx={{
+                    position: "relative", width: "100%", height: "100%", minHeight: 0,
+                    "& .addlayer-eye-visible.MuiButtonBase-root": {
+                        // vertigis-rule-disable NO_COSMETIC_SX -- user-requested green eye icon and count when visible on map
+                        color: COLOR.status.success.solid,
+                        "&:hover": {
+                            // vertigis-rule-disable NO_COSMETIC_SX -- solid green hover fill and white foreground for visible eye button
+                            backgroundColor: COLOR.status.success.solid, color: COLOR.status.success.onSolid,
+                        },
+                    },
+                }}
+            >
                 {!loadingProgress.isReady ? (
-                    <SidebarPanel headerVariant="banner" title={panelTitle} icon={<LayersPlus size={20} />} padding="normal">
+                    <SidebarPanel headerVariant="banner" title={panelTitle} icon={<LayersPlus size={20} />} content="form">
                         <AddLayerLoadingProgress
                             progress={loadingProgress} error={catalogError}
                             onRetry={() => void refreshCatalog()} onExit={() => void handleExit()}
@@ -127,7 +134,7 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
                 ) : (
                     <SidebarPanel
                         headerVariant="banner" title={panelTitle} icon={<LayersPlus size={20} />}
-                        padding="dense" state={panelState} loadingLabel="Loading WebMap layer structure..."
+                        content="list" state={panelState} loadingLabel="Loading WebMap layer structure..."
                         empty={{
                             icon: "search",
                             title: "No layers match",
@@ -231,7 +238,7 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
 
 export default function CustomWidget(props: CustomWidgetProps): React.ReactElement {
     return (
-        <VsuiThemeProvider>
+        <VsuiThemeProvider textScale="compact">
             <ErrorBoundary
                 title="Add Layer failed to load"
                 description="An unexpected error occurred while rendering the Add Layer panel."

@@ -1,4 +1,4 @@
-import { Button, Dialog, InlineMessage, ProgressBar, SPACE_ROLE } from "@geosynk/vsw-ui";
+import { Button, Dialog, IconButton, InlineMessage, PanelBanner, ProgressBar, SPACE_ROLE } from "@geosynk/vsw-ui";
 import { Stack } from "@mui/material";
 import * as React from "react";
 
@@ -71,14 +71,16 @@ export function AddLayerUploadDialog({
             open={open}
             onClose={handleClose}
             title="Add Local Layer"
+            headerless
             width="md"
             actions={
                 <>
-                    <Button variant="ghost" onClick={handleClose} disabled={isSubmitting}>
+                    <Button variant="ghost" size="sm" onClick={handleClose} disabled={isSubmitting}>
                         Cancel
                     </Button>
                     <Button
                         variant="primary"
+                        size="sm"
                         onClick={handleSubmit}
                         loading={isSubmitting}
                         disabled={!parsedData || isSubmitting || isParsing || selectedCount === 0}
@@ -89,6 +91,18 @@ export function AddLayerUploadDialog({
             }
         >
             <Stack spacing={SPACE_ROLE.sectionGap}>
+                <PanelBanner
+                    title="Add Local Layer"
+                    icon="upload"
+                    actions={
+                        <IconButton
+                            icon="close"
+                            label="Close"
+                            onClick={handleClose}
+                            disabled={isSubmitting}
+                        />
+                    }
+                />
                 {error && (
                     <InlineMessage tone="error" onClose={resetState}>
                         {error}

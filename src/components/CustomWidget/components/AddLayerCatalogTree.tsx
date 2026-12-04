@@ -1,4 +1,4 @@
-import { GroupTree, ListRow, SPACE, StatusBadge, type TreeGroup } from "@geosynk/vsw-ui";
+import { COLOR, GroupTree, ListRow, SPACE, StatusBadge, useIsDarkTheme, type TreeGroup } from "@geosynk/vsw-ui";
 import { Box, Stack } from "@mui/material";
 import * as React from "react";
 
@@ -117,7 +117,6 @@ export function AddLayerCatalogTree({
                 label: sub.title,
                 icon: resolveGroupIcon(sub.title, 1, sub.iconKey),
                 count: sub.count,
-                childOrder: sub.childOrder,
                 actions: buildNodeActions(
                     sub.title, collectSubGroupLayers(sub), sub.webMapId === "local-upload" || sub.mainGroup === "Uploaded Files",
                     subMeta ? subMeta.canMoveUp : idx > 0,
@@ -138,7 +137,6 @@ export function AddLayerCatalogTree({
             label: group.title,
             icon: resolveGroupIcon(group.title, 0, group.iconKey),
             count: group.count,
-            childOrder: group.childOrder,
             actions: buildNodeActions(
                 group.title, collectGroupLayers(group), group.webMapId === "local-upload" || group.title === "Uploaded Files",
                 gIdx > 0, gIdx < catalog.length - 1, onMoveMainGroup ? dir => onMoveMainGroup(group.key, dir) : undefined
@@ -149,6 +147,7 @@ export function AddLayerCatalogTree({
         [buildNodeActions, buildSubTreeGroup, catalog, onMoveMainGroup]
     );
 
+    const isDark = useIsDarkTheme();
     const treeContainerRef = React.useRef<HTMLDivElement>(null);
     usePersistedTreeExpansion(treeContainerRef, catalog, autoExpandAll);
     useAutoExpandTreePaths(treeContainerRef, catalog, newlyAddedIds);
@@ -158,8 +157,39 @@ export function AddLayerCatalogTree({
         <Box
             ref={treeContainerRef}
             sx={{
-                // vertigis-rule-disable NO_COSMETIC_SX -- user-requested compact 12px treeview label font size
-                "& .vsui-tree-label, & .vsui-list-row .MuiTypography-body2": { fontSize: "12px" },
+                // vertigis-rule-disable NO_COSMETIC_SX -- user-requested hierarchical compact treeview typography (main > sub > layer)
+                "& .vsui-tree-header[data-top='true'] .vsui-tree-label": { fontSize: "12px" },
+                // vertigis-rule-disable NO_COSMETIC_SX -- subgroup label stepped smaller than main group
+                "& .vsui-tree-header[data-branched='true'] .vsui-tree-label": { fontSize: "11px" },
+                // vertigis-rule-disable NO_COSMETIC_SX -- leaf layer name stepped smaller than subgroup
+                "& .vsui-list-row .MuiTypography-body2": { fontSize: "10.5px" },
+                ...(isDark
+                    ? {
+                          "& .vsui-tree-header[data-top='true'] .vsui-panel-icon.MuiPaper-root": {
+                              // vertigis-rule-disable NO_COSMETIC_SX -- user-requested dark-mode brand yellow main group icon tile
+                              backgroundColor: COLOR.brand.banner, color: COLOR.brand.bannerText,
+                          },
+                          "& .vsui-tree-header[data-branched='true'] .vsui-panel-icon.MuiPaper-root": {
+                              // vertigis-rule-disable NO_COSMETIC_SX -- user-requested dark-mode brand-tinted subgroup icon tile
+                              backgroundColor: `color-mix(in srgb, ${COLOR.brand.banner} 18%, ${COLOR.surface.primary})`, color: COLOR.text.primary,
+                          },
+                      }
+                    : {}),
+                "& .vsui-tree-header .MuiIconButton-root.vsui-size-sm, & .vsui-list-row .MuiIconButton-root.vsui-size-sm": { width: 22, height: 24 },
+                "& .vsui-tree-header .MuiButton-root.vsui-size-sm": {
+                    height: 24, paddingInline: "3px",
+                    // vertigis-rule-disable NO_COSMETIC_SX -- user-requested smaller counter number and lighter weight in tree rows
+                    fontSize: "11px", fontWeight: 500,
+                    "& .MuiButton-startIcon": { marginInlineEnd: "2px" },
+                },
+                "& .vsui-tree-header .MuiBadge-badge": {
+                    // vertigis-rule-disable NO_COSMETIC_SX -- user-requested smaller selected item badge counter
+                    fontSize: "10px", minWidth: 14, height: 14, paddingInline: "3px",
+                },
+                "& .vsui-tree-header > .MuiStack-root": { paddingRight: 0 },
+                "& .vsui-tree-end": { paddingLeft: 0, gap: 0.5 },
+                // vertigis-rule-disable NO_COSMETIC_SX -- match compact 11px counter size
+                "& .vsui-tree-count": { minWidth: "auto", paddingLeft: 0.5, fontSize: "11px" },
             }}
         >
             <GroupTree<LayerNode>
@@ -176,12 +206,12 @@ export function AddLayerCatalogTree({
 
                 return (
                     <ListRow
-                        density="sm" title={node.title} selected={isOnMap || effectiveSelected || isNewlyAdded}
+                        size="sm" title={node.title} selected={isOnMap || effectiveSelected || isNewlyAdded}
                         onClick={isOnMap && !isNewlyAdded ? undefined : () => { onClearHighlight?.(); if (!isOnMap) onSelectLayer(node); }}
                         badges={
                             node.mainGroup === "Shared With Me" && node.owner && !node.canShare ? (
                                 <Stack direction="row" spacing={SPACE.xs} alignItems="center">
-                                    <StatusBadge label={formatUserFullName(node.owner)} tone="neutral" />
+                                    <StatusBadge label={formatUserFullName(node.owner)} tone="neutral" size="sm" />
                                 </Stack>
                             ) : undefined
                         }
