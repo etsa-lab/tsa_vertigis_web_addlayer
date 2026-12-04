@@ -1,5 +1,5 @@
-import { Button, COLOR, Dialog, IconButton, PanelBanner, SPACE, SPACE_ROLE } from "@geosynk/vsw-ui";
-import { Box, Stack, Typography } from "@mui/material";
+import { Button, Dialog, IconButton, PanelBanner, SPACE, SPACE_ROLE } from "@geosynk/vsw-ui";
+import { Stack, Typography } from "@mui/material";
 import { Trash2 } from "lucide-react";
 import * as React from "react";
 
@@ -98,33 +98,20 @@ export function MyFileDeleteControl({
                 }
             >
                 <Stack spacing={SPACE_ROLE.sectionGap}>
-                    <Box
-                        sx={{
-                            "& .vsui-banner": {
-                                // vertigis-rule-disable NO_COSMETIC_SX -- user-requested red danger banner header for delete confirmation modal
-                                backgroundColor: COLOR.status.error.solid, color: COLOR.status.error.onSolid,
-                            },
-                            "& .vsui-banner .vsui-panel-icon, & .vsui-banner .vsui-icon-btn": {
-                                // vertigis-rule-disable NO_COSMETIC_SX -- white foreground for icons on red danger banner
-                                color: COLOR.status.error.onSolid,
-                            },
-                        }}
-                    >
-                        <PanelBanner
-                            title={isBatch ? `Delete "${displayTitle}"?` : "Delete from My Files?"}
-                            icon={<Trash2 size={18} />}
-                            actions={
-                                <IconButton
-                                    icon="close"
-                                    label="Close"
-                                    onClick={() => {
-                                        if (!deleting) setConfirmOpen(false);
-                                    }}
-                                    disabled={deleting}
-                                />
-                            }
-                        />
-                    </Box>
+                    <PanelBanner
+                        title={isBatch ? `Delete "${displayTitle}"?` : "Delete from My Files?"}
+                        icon={<Trash2 />}
+                        actions={
+                            <IconButton
+                                icon="close"
+                                label="Close"
+                                onClick={() => {
+                                    if (!deleting) setConfirmOpen(false);
+                                }}
+                                disabled={deleting}
+                            />
+                        }
+                    />
                     <Stack spacing={SPACE.sm}>
                         <Typography variant="body2">
                             {isBatch ? (

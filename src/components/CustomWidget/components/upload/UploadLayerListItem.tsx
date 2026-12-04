@@ -1,6 +1,5 @@
-import { Checkbox, COLOR, RADIUS_ROLE, Select, SPACE, TextField } from "@geosynk/vsw-ui";
+import { Checkbox, Select, SPACE, StatusBadge, TextField } from "@geosynk/vsw-ui";
 import { Box, Stack, Tooltip, Typography } from "@mui/material";
-import { AlertTriangle, Globe } from "lucide-react";
 import * as React from "react";
 
 import type { ExistingFileSummary } from "../../../../types/myFiles";
@@ -95,18 +94,11 @@ export function UploadLayerListItem({
     const rowActions = (
         <Stack direction="row" spacing={SPACE.sm} alignItems="center">
             {hasDetectedCrs ? (
-                <Box
-                    component="span"
-                    className="vsui-status-badge vsui-tone-success"
-                    // vertigis-rule-disable NO_COSMETIC_SX -- user-requested pill border radius and full-label fit on CRS badge
-                    sx={{ minWidth: 108, px: SPACE.sm, justifyContent: "center", borderRadius: RADIUS_ROLE.chip, flexShrink: 0 }}
-                >
-                    <Globe size={10} aria-hidden />
-                    {/* vertigis-rule-disable NO_COSMETIC_SX -- user-requested smaller CRS pill font so full label never truncates */}
-                    <Typography component="span" variant="micro" color="inherit" noWrap sx={{ fontSize: "10px" }}>
-                        {formatCompactPrjLabel(item.detectedPrjName, item.detectedCrs)}
-                    </Typography>
-                </Box>
+                <StatusBadge
+                    size="sm"
+                    tone="success"
+                    label={formatCompactPrjLabel(item.detectedPrjName, item.detectedCrs)}
+                />
             ) : (
                 <Box onClick={e => e.stopPropagation()} sx={{ width: 136 }}>
                     <Select<SupportedCrs>
@@ -178,12 +170,8 @@ export function UploadLayerListItem({
                                         title={`Already exists in "${existingMatch.category}" — click layer name to rename`}
                                         placement="top"
                                     >
-                                        <Box
-                                            component="span"
-                                            // vertigis-rule-disable NO_COSMETIC_SX -- semantic warning color for subtle duplicate indicator icon
-                                            sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center", color: COLOR.status.warning.text }}
-                                        >
-                                            <AlertTriangle size={13} aria-label={`Already exists in ${existingMatch.category}`} />
+                                        <Box component="span" sx={{ flexShrink: 0, display: "inline-flex" }}>
+                                            <StatusBadge size="sm" tone="warning" label="Exists" />
                                         </Box>
                                     </Tooltip>
                                 )}

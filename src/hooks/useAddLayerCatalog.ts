@@ -11,6 +11,7 @@ import {
 } from "../services/addLayerMapService";
 import { getPortalToken } from "../services/addLayerPortalService";
 import { addUploadedLayersToMap } from "../services/addLayerUploadService";
+import { formatUserFullName } from "../services/myFilesGroupUsersService";
 import { rehydrateMyFileToLayers, rehydrateSessionUploadToLayers } from "../services/myFilesService";
 import { useAddLayerLoadingProgress } from "./useAddLayerLoadingProgress";
 import { useMyFilesCatalog } from "./useMyFilesCatalog";
@@ -211,7 +212,7 @@ export function useAddLayerCatalog(
         return Array.from(set);
     }, [baseCatalog, selectedCategory]);
 
-    const filteredCatalog = useMemo(() => filterCatalog(baseCatalog, { searchQuery, selectedCategory, selectedSubGroup, statusFilter, selectionFilter, activeState, selectedNodes }), [baseCatalog, searchQuery, selectedCategory, selectedSubGroup, statusFilter, selectionFilter, activeState, selectedNodes]);
+    const filteredCatalog = useMemo(() => filterCatalog(baseCatalog, { searchQuery, selectedCategory, selectedSubGroup, statusFilter, selectionFilter, activeState, selectedNodes, formatOwnerName: formatUserFullName }), [baseCatalog, searchQuery, selectedCategory, selectedSubGroup, statusFilter, selectionFilter, activeState, selectedNodes]);
     const totalMatchingLayers = useMemo(() => filteredCatalog.reduce((acc, mg) => acc + mg.directLayers.length + mg.subGroups.reduce((sAcc, sg) => sAcc + sg.count, 0), 0), [filteredCatalog]);
 
     useEffect(() => {

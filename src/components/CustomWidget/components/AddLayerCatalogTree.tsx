@@ -1,4 +1,4 @@
-import { COLOR, GroupTree, ListRow, SPACE, StatusBadge, useIsDarkTheme, type TreeGroup } from "@geosynk/vsw-ui";
+import { GroupTree, ListRow, SPACE, StatusBadge, type TreeGroup } from "@geosynk/vsw-ui";
 import { Box, Stack } from "@mui/material";
 import * as React from "react";
 
@@ -148,7 +148,6 @@ export function AddLayerCatalogTree({
         [buildNodeActions, buildSubTreeGroup, catalog, onMoveMainGroup]
     );
 
-    const isDark = useIsDarkTheme();
     const treeContainerRef = React.useRef<HTMLDivElement>(null);
     usePersistedTreeExpansion(treeContainerRef, catalog, autoExpandAll);
     useAutoExpandTreePaths(treeContainerRef, catalog, newlyAddedIds);
@@ -158,39 +157,9 @@ export function AddLayerCatalogTree({
         <Box
             ref={treeContainerRef}
             sx={{
-                // vertigis-rule-disable NO_COSMETIC_SX -- user-requested hierarchical compact treeview typography (main > sub > layer)
-                "& .vsui-tree-header[data-top='true'] .vsui-tree-label": { fontSize: "12px" },
-                // vertigis-rule-disable NO_COSMETIC_SX -- subgroup label stepped smaller than main group
-                "& .vsui-tree-header[data-branched='true'] .vsui-tree-label": { fontSize: "11px" },
-                // vertigis-rule-disable NO_COSMETIC_SX -- leaf layer name stepped smaller than subgroup
-                "& .vsui-list-row .MuiTypography-body2": { fontSize: "10.5px" },
-                ...(isDark
-                    ? {
-                          "& .vsui-tree-header[data-top='true'] .vsui-panel-icon.MuiPaper-root": {
-                              // vertigis-rule-disable NO_COSMETIC_SX -- user-requested dark-mode brand yellow main group icon tile
-                              backgroundColor: COLOR.brand.banner, color: COLOR.brand.bannerText,
-                          },
-                          "& .vsui-tree-header[data-branched='true'] .vsui-panel-icon.MuiPaper-root": {
-                              // vertigis-rule-disable NO_COSMETIC_SX -- user-requested dark-mode brand-tinted subgroup icon tile
-                              backgroundColor: `color-mix(in srgb, ${COLOR.brand.banner} 18%, ${COLOR.surface.primary})`, color: COLOR.text.primary,
-                          },
-                      }
-                    : {}),
-                "& .vsui-tree-header .MuiIconButton-root.vsui-size-sm, & .vsui-list-row .MuiIconButton-root.vsui-size-sm": { width: 22, height: 24 },
-                "& .vsui-tree-header .MuiButton-root.vsui-size-sm": {
-                    height: 24, paddingInline: "3px",
-                    // vertigis-rule-disable NO_COSMETIC_SX -- user-requested smaller counter number and lighter weight in tree rows
-                    fontSize: "11px", fontWeight: 500,
-                    "& .MuiButton-startIcon": { marginInlineEnd: "2px" },
-                },
-                "& .vsui-tree-header .MuiBadge-badge": {
-                    // vertigis-rule-disable NO_COSMETIC_SX -- user-requested smaller selected item badge counter
-                    fontSize: "10px", minWidth: 14, height: 14, paddingInline: "3px",
-                },
                 "& .vsui-tree-header > .MuiStack-root": { paddingRight: 0 },
                 "& .vsui-tree-end": { paddingLeft: 0, gap: 0.5 },
-                // vertigis-rule-disable NO_COSMETIC_SX -- match compact 11px counter size
-                "& .vsui-tree-count": { minWidth: "auto", paddingLeft: 0.5, fontSize: "11px" },
+                "& .vsui-tree-count": { minWidth: "auto", paddingLeft: 0.5 },
             }}
         >
             <GroupTree<LayerNode>

@@ -1,7 +1,5 @@
-import { InlineMessage, SPACE, SPACE_PX, Z_INDEX } from "@geosynk/vsw-ui";
-import { Box, Typography } from "@mui/material";
+import { Toast } from "@geosynk/vsw-ui";
 import * as React from "react";
-import { createPortal } from "react-dom";
 
 import type { UploadedLayersPayload } from "../../../hooks/useAddLayerCatalog";
 import type { ExistingFileSummary } from "../../../types/myFiles";
@@ -19,15 +17,23 @@ export function buildLayerAddedToast(layerNames: string[]): LayerAddedToast | nu
     if (clean.length === 0) return null;
     const message =
         clean.length === 1
-            ? `Layer "${clean[0]}" was successfully added to the map.`
+            ? `"${clean[0]}" is now visible on the map.`
             : clean.length <= 3
-              ? `Layers ${clean.map(n => `"${n}"`).join(", ")} were successfully added to the map.`
-              : `${clean.length} layers (${clean.slice(0, 2).map(n => `"${n}"`).join(", ")} and ${clean.length - 2} more) were successfully added to the map.`;
-    return { tone: "success", title: clean.length === 1 ? "Layer Added" : "Layers Added", message };
+              ? `${clean.map(n => `"${n}"`).join(", ")} are now visible on the map.`
+              : `${clean.slice(0, 2).map(n => `"${n}"`).join(", ")} and ${clean.length - 2} more are now visible on the map.`;
+    return {
+        tone: "success",
+        title: clean.length === 1 ? "Layer Added Successfully" : `${clean.length} Layers Added Successfully`,
+        message,
+    };
 }
 
 export function buildLayerErrorToast(message: string): LayerAddedToast {
-    return { tone: "error", title: "Unable to Add Layer", message: message || "Failed to add layer to the map." };
+    return {
+        tone: "error",
+        title: "Failed to Add Layer",
+        message: message || "Could not add the selected layer to the map.",
+    };
 }
 
 interface Props {
@@ -79,12 +85,6 @@ export function AddLayerOverlays({
     toast,
     onCloseToast,
 }: Props): React.ReactElement {
-    React.useEffect(() => {
-        if (!toast || toast.tone === "error") return;
-        const timer = window.setTimeout(onCloseToast, 4000);
-        return () => window.clearTimeout(timer);
-    }, [onCloseToast, toast]);
-
     return (
         <>
             <AddLayerFilterDrawer
@@ -113,32 +113,14 @@ export function AddLayerOverlays({
                 onUploadError={onUploadError}
             />
 
-            {toast &&
-                typeof document !== "undefined" &&
-                createPortal(
-                    <Box
-                        sx={{
-                            position: "fixed",
-                            top: SPACE_PX.lg,
-                            left: "50%",
-                            transform: "translateX(-50%)",
-                            zIndex: Z_INDEX.topbar,
-                            minWidth: 480,
-                            maxWidth: 640,
-                            width: "max-content",
-                            "& .MuiAlert-root": { py: SPACE.md, px: SPACE.lg },
-                        }}
-                    >
-                        <InlineMessage
-                            tone={toast.tone}
-                            title={toast.title}
-                            onClose={onCloseToast}
-                        >
-                            <Typography variant="body1">{toast.message}</Typography>
-                        </InlineMessage>
-                    </Box>,
-                    document.body
-                )}
+            <Toast
+                open={Boolean(toast)}
+                onClose={onCloseToast}
+                position="top-center"
+                tone={toast?.tone ?? "info"}
+                title={toast?.title}
+                message={toast?.message ?? ""}
+            />
         </>
     );
 }

@@ -2,6 +2,7 @@ import {
     ActiveFilters,
     Button,
     Chip,
+    CONTROL_HEIGHT,
     Icon,
     IconButton,
     SearchField,
@@ -9,7 +10,7 @@ import {
     Toolbar,
     type ActiveFilterItem,
 } from "@geosynk/vsw-ui";
-import { Stack, Tooltip } from "@mui/material";
+import { Box, Divider, Stack, Tooltip } from "@mui/material";
 import { LayersMinus, Users } from "lucide-react";
 import * as React from "react";
 
@@ -35,6 +36,7 @@ interface Props {
     onToggleReorderMode?: () => void;
     onRefreshCatalog?: () => void;
     isRefreshing?: boolean;
+    totalLayerCount: number;
     selectedCount: number;
     activeOnMapCount: number;
     allActiveHidden: boolean;
@@ -66,6 +68,7 @@ export function AddLayerSearchToolbar({
     onToggleReorderMode,
     onRefreshCatalog,
     isRefreshing = false,
+    totalLayerCount,
     selectedCount,
     activeOnMapCount,
     allActiveHidden,
@@ -109,72 +112,31 @@ export function AddLayerSearchToolbar({
         [onClearCategory, onClearSelectionFilter, onClearStatusFilter, onClearSubGroup]
     );
 
-    const showSecondaryRow = activeOnMapCount > 0 || selectedCount > 0 || filterItems.length > 0;
+    const showActiveRow = activeOnMapCount > 0 || selectedCount > 0 || filterItems.length > 0;
     const isFilteringActive = statusFilter === "active";
+    const layerCountLabel = `${totalLayerCount} ${totalLayerCount === 1 ? "layer" : "layers"}`;
 
     return (
         <Stack
             spacing={SPACE.xs}
             sx={{
                 width: "100%",
-                "& .vsui-toolbar": { pt: SPACE.xs, pb: SPACE.xs },
-                "& .MuiIconButton-root.vsui-size-sm": {
-                    width: 24, height: 24,
-                    "& svg": { width: 14, height: 14 },
-                },
-                "& .MuiButton-root.vsui-size-sm": {
-                    height: 24, paddingInline: "6px",
-                    // vertigis-rule-disable NO_COSMETIC_SX -- match compact toolbar button text size
-                    fontSize: "11px",
-                    "& .MuiButton-startIcon": { marginInlineEnd: "4px" },
-                    "& svg": { width: 14, height: 14 },
-                },
-                "& .vsui-toolbar .MuiInputBase-input": {
-                    // vertigis-rule-disable NO_COSMETIC_SX -- user-requested smaller searchbar text and placeholder
-                    fontSize: "12px",
-                },
-                "& .vsui-toolbar .MuiBadge-badge": {
-                    // vertigis-rule-disable NO_COSMETIC_SX -- compact toolbar badge counter
-                    fontSize: "10px", minWidth: 14, height: 14, paddingInline: "3px",
-                },
+                "& .vsui-toolbar": { pt: SPACE.xs, pb: SPACE.none },
             }}
         >
             <Toolbar
-                divided={!showSecondaryRow}
+                divided={false}
                 end={
-                    <Stack direction="row" spacing={SPACE.xs} alignItems="center">
-                        {onOpenUpload && (
-                            <IconButton size="sm" variant="outlined" icon="upload" label="Upload" onClick={onOpenUpload} />
-                        )}
-                        {onToggleMyFiles && (
-                            <IconButton
-                                size="sm" variant="outlined" icon={<Users size={14} />}
-                                selected={myFilesVisible} badge={myFilesCount > 0 ? myFilesCount : undefined}
-                                label={myFilesVisible ? "Hide My Files in list" : "Show My Files & Shared Layers"}
-                                onClick={onToggleMyFiles}
-                            />
-                        )}
-                        {onToggleReorderMode && (
-                            <IconButton
-                                size="sm" variant="outlined" icon="sort" selected={reorderMode}
-                                label={reorderMode ? "Done reordering groups & layers" : "Reorder groups & layers"}
-                                onClick={onToggleReorderMode}
-                            />
-                        )}
-                        {onRefreshCatalog && (
-                            <IconButton
-                                size="sm" variant="outlined" icon="refresh" disabled={isRefreshing}
-                                label="Refresh WebMap catalog" onClick={onRefreshCatalog}
-                            />
-                        )}
-                    </Stack>
+                    onOpenUpload ? (
+                        <IconButton size="md" variant="outlined" icon="upload" label="Upload" onClick={onOpenUpload} />
+                    ) : undefined
                 }
             >
                 <SearchField
-                    size="sm"
+                    size="md"
                     value={searchQuery}
                     onChange={onSearchChange}
-                    placeholder="Layer, group..."
+                    placeholder="Search by layer, group, owner..."
                     label="Search layers"
                     loading={isRefreshing}
                     onFilterClick={onToggleFilters}
@@ -183,26 +145,67 @@ export function AddLayerSearchToolbar({
                 />
             </Toolbar>
 
-            {showSecondaryRow && (
-                <Stack
-                    direction="row"
-                    alignItems="center"
-                    justifyContent="space-between"
-                    spacing={SPACE.sm}
-                    sx={{ px: SPACE.lg, pt: SPACE.none, pb: SPACE.xs }}
+            <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                spacing={SPACE.sm}
+                sx={{ px: SPACE.lg, pt: SPACE.sm, pb: SPACE.xs }}
+            >
+                <Box
+                    component="span"
+                    className="vsui-status-badge vsui-tone-info"
+                    sx={{ height: CONTROL_HEIGHT.md, px: SPACE.md }}
                 >
-                    <Stack direction="row" alignItems="center" spacing={SPACE.xs} sx={{ flex: 1, minWidth: 0 }}>
-                        {filterItems.length > 0 && (
-                            <ActiveFilters items={filterItems} onRemove={handleRemoveFilter} onClearAll={onResetFilters} />
-                        )}
-                    </Stack>
+                    {layerCountLabel}
+                </Box>
+                <Stack direction="row" spacing={SPACE.sm} alignItems="center" sx={{ flexShrink: 0 }}>
+                    {onToggleMyFiles && (
+                        <IconButton
+                            size="md" variant="outlined" icon={<Users />}
+                            selected={myFilesVisible} badge={myFilesCount > 0 ? myFilesCount : undefined}
+                            label={myFilesVisible ? "Hide My Files in list" : "Show My Files & Shared Layers"}
+                            onClick={onToggleMyFiles}
+                        />
+                    )}
+                    {onToggleReorderMode && (
+                        <IconButton
+                            size="md" variant="outlined" icon="sort" selected={reorderMode}
+                            label={reorderMode ? "Done reordering groups & layers" : "Reorder groups & layers"}
+                            onClick={onToggleReorderMode}
+                        />
+                    )}
+                    {onRefreshCatalog && (
+                        <IconButton
+                            size="md" variant="outlined" icon="refresh" disabled={isRefreshing}
+                            label="Refresh WebMap catalog" onClick={onRefreshCatalog}
+                        />
+                    )}
+                </Stack>
+            </Stack>
 
-                    <Stack direction="row" alignItems="center" spacing={SPACE.xs} sx={{ flexShrink: 0 }}>
-                        {selectedCount > 0 && (
-                            <Chip label={`${selectedCount} selected`} icon="check" selected onRemove={onClearSelection} />
-                        )}
+            <Divider />
+
+            {showActiveRow && (
+                <>
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        spacing={SPACE.sm}
+                        sx={{ px: SPACE.lg, py: SPACE.xs }}
+                    >
+                        <Stack direction="row" alignItems="center" spacing={SPACE.xs} sx={{ flex: 1, minWidth: 0 }}>
+                            {filterItems.length > 0 && (
+                                <ActiveFilters items={filterItems} onRemove={handleRemoveFilter} onClearAll={onResetFilters} />
+                            )}
+                            {selectedCount > 0 && (
+                                <Chip label={`${selectedCount} selected`} icon="check" selected onRemove={onClearSelection} />
+                            )}
+                        </Stack>
+
                         {activeOnMapCount > 0 && (
-                            <>
+                            <Stack direction="row" alignItems="center" spacing={SPACE.xs} sx={{ flexShrink: 0 }}>
                                 <IconButton
                                     size="sm" variant="outlined" icon="layers" selected={isFilteringActive}
                                     label={
@@ -221,7 +224,6 @@ export function AddLayerSearchToolbar({
                                 >
                                     <Button
                                         size="sm" variant="secondary"
-                                        className={!allActiveHidden ? "addlayer-eye-visible" : undefined}
                                         icon={<Icon name={allActiveHidden ? "hide" : "show"} size="sm" />}
                                         onClick={onToggleAllActiveVisibility}
                                     >
@@ -233,10 +235,11 @@ export function AddLayerSearchToolbar({
                                     label={`Remove all ${activeOnMapCount} active layers from map`}
                                     onClick={onRemoveAllActive}
                                 />
-                            </>
+                            </Stack>
                         )}
                     </Stack>
-                </Stack>
+                    <Divider />
+                </>
             )}
         </Stack>
     );

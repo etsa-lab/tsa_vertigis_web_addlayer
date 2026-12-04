@@ -114,7 +114,6 @@ export function AddLayerGroupActions({
                         <Button
                             size="sm"
                             variant="ghost"
-                            className={!allHidden ? "addlayer-eye-visible" : undefined}
                             icon={<Icon name={allHidden ? "hide" : "show"} size="sm" />}
                             onClick={e => {
                                 e.stopPropagation();

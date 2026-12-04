@@ -1,9 +1,8 @@
-import { BusyOverlay, COLOR, ErrorBoundary, SidebarPanel, VsuiThemeProvider } from "@geosynk/vsw-ui";
+import { BusyOverlay, ErrorBoundary, SidebarPanel, VsuiThemeProvider } from "@geosynk/vsw-ui";
 import { Box } from "@mui/material";
 import type { LayoutElementProperties } from "@vertigis/web/components";
 import { LayoutElement } from "@vertigis/web/components";
 import { UIContext, useWatchAndRerender } from "@vertigis/web/ui";
-import { LayersPlus } from "lucide-react";
 import * as React from "react";
 
 import { useAddLayerCatalog } from "../../hooks/useAddLayerCatalog";
@@ -12,6 +11,7 @@ import { type CustomWidgetEndpointProps, useCustomWidgetEndpoints } from "../../
 import { findLayerOnMap } from "../../services/addLayerMapService";
 import type { LayerNode } from "../../types/addLayer";
 import type { CustomWidgetModel } from "./CustomWidgetModel";
+import { AddLayerBannerIcon } from "./components/AddLayerBannerIcon";
 import { AddLayerCatalogTree } from "./components/AddLayerCatalogTree";
 import { AddLayerFooter } from "./components/AddLayerFooter";
 import { AddLayerLoadingProgress } from "./components/AddLayerLoadingProgress";
@@ -53,6 +53,7 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
 
     refreshMyFilesRef.current = myFiles.refreshMyFiles;
 
+    const totalLayerCount = React.useMemo(() => catalog.reduce((sum, g) => sum + g.count, 0), [catalog]);
     const activeFilterCount =
         (selectedCategory ? 1 : 0) +
         (selectedSubGroup ? 1 : 0) +
@@ -111,21 +112,9 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
                 ...(typeof props.style === "object" ? props.style : {}),
             }}
         >
-            <Box
-                sx={{
-                    position: "relative", width: "100%", height: "100%", minHeight: 0,
-                    "& .addlayer-eye-visible.MuiButtonBase-root": {
-                        // vertigis-rule-disable NO_COSMETIC_SX -- user-requested green eye icon and count when visible on map
-                        color: COLOR.status.success.solid,
-                        "&:hover": {
-                            // vertigis-rule-disable NO_COSMETIC_SX -- solid green hover fill and white foreground for visible eye button
-                            backgroundColor: COLOR.status.success.solid, color: COLOR.status.success.onSolid,
-                        },
-                    },
-                }}
-            >
+            <Box sx={{ position: "relative", width: "100%", height: "100%", minHeight: 0 }}>
                 {!loadingProgress.isReady ? (
-                    <SidebarPanel headerVariant="banner" title={panelTitle} icon={<LayersPlus size={20} />} content="form">
+                    <SidebarPanel headerVariant="banner" title={panelTitle} icon={<AddLayerBannerIcon />} content="form">
                         <AddLayerLoadingProgress
                             progress={loadingProgress} error={catalogError}
                             onRetry={() => void refreshCatalog()} onExit={() => void handleExit()}
@@ -133,7 +122,7 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
                     </SidebarPanel>
                 ) : (
                     <SidebarPanel
-                        headerVariant="banner" title={panelTitle} icon={<LayersPlus size={20} />}
+                        headerVariant="banner" title={panelTitle} icon={<AddLayerBannerIcon />}
                         content="list" state={panelState} loadingLabel="Loading WebMap layer structure..."
                         empty={{
                             icon: "search",
@@ -165,6 +154,7 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
                                 onToggleReorderMode={() => setReorderMode(prev => !prev)}
                                 onRefreshCatalog={() => void refreshCatalog()}
                                 isRefreshing={isCatalogLoading}
+                                totalLayerCount={totalLayerCount}
                                 selectedCount={selectedNodes.size}
                                 activeOnMapCount={activeOnMapCount}
                                 allActiveHidden={allActiveHidden}

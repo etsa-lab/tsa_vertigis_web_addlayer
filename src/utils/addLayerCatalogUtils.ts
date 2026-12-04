@@ -144,6 +144,19 @@ export interface FilterCatalogOptions {
     selectionFilter: "all" | "selected" | "unselected";
     activeState: ActiveLayerMapState;
     selectedNodes: Map<string, LayerNode>;
+    formatOwnerName?: (username?: string) => string;
+}
+
+function matchesLayerQuery(layer: LayerNode, query: string, formatOwnerName?: (username?: string) => string): boolean {
+    if (layer.title.toLowerCase().includes(query)) return true;
+    if (layer.owner) {
+        if (layer.owner.toLowerCase().includes(query)) return true;
+        if (formatOwnerName && formatOwnerName(layer.owner).toLowerCase().includes(query)) return true;
+    }
+    if (layer.sharedWith?.some(u => u.toLowerCase().includes(query) || Boolean(formatOwnerName && formatOwnerName(u).toLowerCase().includes(query)))) {
+        return true;
+    }
+    return false;
 }
 
 export function filterCatalog(baseCatalog: MainGroupNode[], opts: FilterCatalogOptions): MainGroupNode[] {
@@ -162,20 +175,20 @@ export function filterCatalog(baseCatalog: MainGroupNode[], opts: FilterCatalogO
             const matchingDirect = opts.selectedSubGroup
                 ? []
                 : mainGroup.directLayers.filter(
-                      l => matchesFilters(l) && (!query || matchMain || l.title.toLowerCase().includes(query))
+                      l => matchesFilters(l) && (!query || matchMain || matchesLayerQuery(l, query, opts.formatOwnerName))
                   );
             const matchingSubGroups = mainGroup.subGroups
                 .filter(sub => !opts.selectedSubGroup || sub.title === opts.selectedSubGroup)
                 .map((sub): SubGroupNode | null => {
                     const matchSub = query ? sub.title.toLowerCase().includes(query) : false;
                     const matchingLayers = sub.layers.filter(
-                        l => matchesFilters(l) && (!query || matchMain || matchSub || l.title.toLowerCase().includes(query))
+                        l => matchesFilters(l) && (!query || matchMain || matchSub || matchesLayerQuery(l, query, opts.formatOwnerName))
                     );
                     const matchingNested = (sub.subGroups || [])
                         .map((nested): SubGroupNode | null => {
                             const matchNested = query ? nested.title.toLowerCase().includes(query) : false;
                             const nLayers = nested.layers.filter(
-                                l => matchesFilters(l) && (!query || matchMain || matchSub || matchNested || l.title.toLowerCase().includes(query))
+                                l => matchesFilters(l) && (!query || matchMain || matchSub || matchNested || matchesLayerQuery(l, query, opts.formatOwnerName))
                             );
                             if (nLayers.length === 0) return null;
                             return {
@@ -202,6 +215,7 @@ export function filterCatalog(baseCatalog: MainGroupNode[], opts: FilterCatalogO
 
             const isEmptyButAlwaysVisible = mainGroup.webMapId === "my-files" && !query && !opts.selectedCategory && !opts.selectedSubGroup && opts.statusFilter === "all" && opts.selectionFilter === "all";
             if (matchingDirect.length === 0 && matchingSubGroups.length === 0 && !isEmptyButAlwaysVisible) return null;
+            const totalCount = matchingDirect.length + matchingSubGroups.reduce((acc, s) => acc + s.count, 0);
             const totalActive =
                 matchingDirect.filter(l => isNodeActiveOnMap(l, opts.activeState)).length +
                 matchingSubGroups.reduce((acc, s) => acc + s.activeCount, 0);
@@ -209,6 +223,7 @@ export function filterCatalog(baseCatalog: MainGroupNode[], opts: FilterCatalogO
                 ...mainGroup,
                 directLayers: matchingDirect,
                 subGroups: matchingSubGroups,
+                count: totalCount,
                 activeCount: totalActive,
             };
         })

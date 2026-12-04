@@ -93,7 +93,7 @@ export function AddLayerLeafActions({
                     />
                     <IconButton
                         size="sm"
-                        className={!isHiddenOnMap ? "addlayer-eye-visible" : undefined}
+                        selected={!isHiddenOnMap}
                         icon={isHiddenOnMap ? "hide" : "show"}
                         label={
                             isHiddenOnMap
