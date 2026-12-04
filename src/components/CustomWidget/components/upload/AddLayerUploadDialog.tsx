@@ -5,6 +5,8 @@ import * as React from "react";
 import type { UploadedLayersPayload } from "../../../../hooks/useAddLayerCatalog";
 import { useUploadDialogState } from "../../../../hooks/useUploadDialogState";
 import type { ExistingFileSummary } from "../../../../types/myFiles";
+import { detectUploadConflicts, type UploadConflictItem } from "../../../../utils/uploadConflictUtils";
+import { UploadConflictDialog } from "./UploadConflictDialog";
 import { UploadDropZone } from "./UploadDropZone";
 import { UploadOptionsForm } from "./UploadOptionsForm";
 import { UploadParseProgress } from "./UploadParseProgress";
@@ -35,7 +37,6 @@ export function AddLayerUploadDialog({
         parsedData,
         duplicateMatch,
         existingLayerMatches,
-        hasSelectedDuplicate,
         isParsing,
         isSubmitting,
         uploadProgress,
@@ -53,18 +54,54 @@ export function AddLayerUploadDialog({
         handleSubmit,
     } = state;
 
+    const [conflictState, setConflictState] = React.useState<{ conflicts: UploadConflictItem[]; suggestedName: string } | null>(null);
+
+    const handleUploadClick = React.useCallback(() => {
+        const res = detectUploadConflicts(file, parsedData, options, existingFiles);
+        if (res.conflicts.length > 0) {
+            setConflictState(res);
+            return;
+        }
+        void handleSubmit();
+    }, [existingFiles, file, handleSubmit, options, parsedData]);
+
+    const handleOverwriteConfirm = React.useCallback(() => {
+        if (!conflictState) return;
+        const overwriteTargets = conflictState.conflicts.map(c => ({
+            recordId: c.existingRecordId, subName: c.existingSubName, layerTitle: c.name, category: c.existingCategory,
+        }));
+        setConflictState(null);
+        void handleSubmit({ overwriteTargets });
+    }, [conflictState, handleSubmit]);
+
+    const handleSaveAsNewConfirm = React.useCallback((newName: string) => {
+        if (!conflictState || !parsedData) return;
+        const conflicts = conflictState.conflicts;
+        setConflictState(null);
+        if (conflicts.length === 1 && conflicts[0].isMultiLayer && parsedData.type === "shapefile") {
+            const targetKey = conflicts[0].name.trim().toLowerCase();
+            const nextItems = parsedData.data.items.map(it =>
+                it.selected && it.name.trim().toLowerCase() === targetKey ? { ...it, name: newName } : it
+            );
+            void handleSubmit({ parsedData: { type: "shapefile", data: { ...parsedData.data, items: nextItems } } });
+            return;
+        }
+        const nextOpts = { ...options, layerName: newName };
+        const nextData =
+            parsedData.type === "shapefile" && parsedData.data.items.length === 1
+                ? { type: "shapefile" as const, data: { ...parsedData.data, items: [{ ...parsedData.data.items[0], name: newName }] } }
+                : parsedData;
+        void handleSubmit({ parsedData: nextData, options: nextOpts });
+    }, [conflictState, handleSubmit, options, parsedData]);
+
     const multiShapeCount = parsedData?.type === "shapefile" ? (parsedData.data?.items?.length ?? 0) : 0;
     const submitLabel = isSubmitting
         ? parsedData?.type === "cad"
             ? "Converting CAD..."
             : "Uploading..."
-        : hasSelectedDuplicate
-          ? multiShapeCount > 1
-              ? `Upload Anyway (${selectedCount} selected)`
-              : "Upload Anyway"
-          : multiShapeCount > 1
-            ? `Upload (${selectedCount} selected)`
-            : "Upload";
+        : multiShapeCount > 1
+          ? `Upload (${selectedCount} selected)`
+          : "Upload";
 
     return (
         <Dialog
@@ -81,7 +118,7 @@ export function AddLayerUploadDialog({
                     <Button
                         variant="primary"
                         size="sm"
-                        onClick={handleSubmit}
+                        onClick={handleUploadClick}
                         loading={isSubmitting}
                         disabled={!parsedData || isSubmitting || isParsing || selectedCount === 0}
                     >
@@ -174,6 +211,14 @@ export function AddLayerUploadDialog({
                     />
                 )}
             </Stack>
+            <UploadConflictDialog
+                open={Boolean(conflictState)}
+                conflicts={conflictState?.conflicts || []}
+                suggestedName={conflictState?.suggestedName || ""}
+                onCancel={() => setConflictState(null)}
+                onOverwrite={handleOverwriteConfirm}
+                onSaveAsNew={handleSaveAsNewConfirm}
+            />
         </Dialog>
     );
 }

@@ -4,6 +4,7 @@ import * as React from "react";
 
 import {
     fetchPrimaryGroupUsers,
+    formatUserFullName,
     type PortalGroupUser,
 } from "../../../../services/myFilesGroupUsersService";
 import { resolveCurrentMyFilesUser } from "../../../../services/myFilesService";
@@ -53,7 +54,7 @@ export function ShareAccessEditor({
         () =>
             groupUsers.map(u => ({
                 value: u.username,
-                label: u.fullName ? `${u.fullName} (${u.username})` : u.username,
+                label: u.fullName?.trim() || formatUserFullName(u.username),
             })),
         [groupUsers]
     );

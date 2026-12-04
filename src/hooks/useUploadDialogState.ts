@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import type { UploadedLayersPayload } from "./useAddLayerCatalog";
+import type { OverwriteTarget } from "../utils/uploadConflictUtils";
 import { parseUploadedFile } from "../services/addLayerUploadService";
 import { normalizeParsedUpload, submitParsedUpload } from "../services/addLayerUploadSubmit";
 import type { ExistingFileSummary } from "../types/myFiles";
@@ -215,28 +216,25 @@ export function useUploadDialogState(
         return parsedData.data?.items?.filter(i => i.selected).length ?? 0;
     }, [parsedData]);
 
-    const handleSubmit = React.useCallback(async () => {
-        if (!parsedData || !file) return;
+    const handleSubmit = React.useCallback(async (override?: { parsedData?: ParsedUploadData; options?: UploadOptions; overwriteTargets?: OverwriteTarget[] }) => {
+        const effData = override?.parsedData || parsedData;
+        const effOpts = override?.options || options;
+        if (!effData || !file) return;
         setIsSubmitting(true);
-        setUploadProgress({ message: parsedData.type === "cad" ? "Preparing CAD upload..." : "Preparing upload...", percent: 5 });
+        setUploadProgress({ message: effData.type === "cad" ? "Preparing CAD upload..." : "Preparing upload...", percent: 5 });
         setError(null);
         try {
-            const layers = await submitParsedUpload(parsedData, options, (message, pct) => {
+            const layers = await submitParsedUpload(effData, effOpts, (message, pct) => {
                 setUploadProgress(prev => ({ message, percent: Math.max(prev?.percent ?? 5, Math.min(99, pct ?? prev?.percent ?? 50)) }));
             });
             setUploadProgress({ message: "Adding layers to map...", percent: 96 });
-            await onLayersAdded({ file, parsedData, options, layers });
+            await onLayersAdded({ file, parsedData: effData, options: effOpts, layers, overwriteTargets: override?.overwriteTargets });
             setUploadProgress({ message: "Done", percent: 100 });
-            resetState();
-            onClose();
+            resetState(); onClose();
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : "Failed to create map layer.";
-            setError(msg);
-            onUploadError?.(msg);
-        } finally {
-            setIsSubmitting(false);
-            setUploadProgress(null);
-        }
+            setError(msg); onUploadError?.(msg);
+        } finally { setIsSubmitting(false); setUploadProgress(null); }
     }, [file, onClose, onLayersAdded, onUploadError, options, parsedData, resetState]);
 
     return {

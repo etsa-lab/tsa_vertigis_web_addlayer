@@ -41,6 +41,7 @@ export interface LayerNode {
     url?: string;
     layerType?: string;
     iconKey?: string;
+    fileFormat?: string;
     geometryType?: UploadGeometryType;
     symbology?: LayerSymbology;
     availableFields?: string[];

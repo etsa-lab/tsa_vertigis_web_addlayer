@@ -32,9 +32,48 @@ function findMatchingGroupNode(root: ParentNode, depth: number, title: string): 
     return null;
 }
 
+function getGroupTitle(li: HTMLElement): string | null {
+    const label = li.querySelector<HTMLElement>(":scope > .vsui-tree-header .vsui-tree-label");
+    return label?.getAttribute("title") || label?.textContent || null;
+}
+
+function getGroupChainKey(container: HTMLElement, li: HTMLElement): string {
+    const chain: string[] = [];
+    let cursor: HTMLElement | null = li;
+    while (cursor && container.contains(cursor)) {
+        const title = getGroupTitle(cursor);
+        if (title) chain.unshift(title);
+        cursor = cursor.parentElement?.closest<HTMLElement>("li.vsui-tree-group") ?? null;
+    }
+    return chain.join("::");
+}
+
+function collapseUnrelatedGroups(container: HTMLElement, targetPaths: string[][]): void {
+    const allowedKeys = new Set<string>();
+    for (const path of targetPaths) {
+        for (let i = 0; i < path.length; i += 1) {
+            allowedKeys.add(path.slice(0, i + 1).join("::"));
+        }
+    }
+    const expandedHits = Array.from(
+        container.querySelectorAll<HTMLButtonElement>(
+            'li.vsui-tree-group > .vsui-tree-header > .vsui-tree-hit[aria-expanded="true"]'
+        )
+    );
+    // Collapse deepest branches first so nested Collapse transitions stay clean
+    for (let i = expandedHits.length - 1; i >= 0; i -= 1) {
+        const hit = expandedHits[i];
+        const li = hit.closest<HTMLElement>("li.vsui-tree-group");
+        if (!li) continue;
+        if (!allowedKeys.has(getGroupChainKey(container, li))) {
+            hit.click();
+        }
+    }
+}
+
 /**
- * Expands only the specific GroupTree branch(es) containing `targetIds` (e.g. newly uploaded
- * layers under My Files) without remounting or expanding unrelated catalog categories.
+ * Collapses all unrelated GroupTree branches and expands only the specific branch(es)
+ * containing `targetIds` (e.g. newly uploaded layers under My Files).
  */
 export function useAutoExpandTreePaths(
     containerRef: React.RefObject<HTMLElement | null>,
@@ -80,6 +119,7 @@ export function useAutoExpandTreePaths(
 
         frameIds.push(
             window.requestAnimationFrame(() => {
+                collapseUnrelatedGroups(container, paths);
                 for (const path of paths) {
                     expandStep(path, 0, container, 0);
                 }

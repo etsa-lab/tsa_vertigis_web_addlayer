@@ -4,6 +4,7 @@
  * Multi-layer archives / File Geodatabases (.gdb.zip) are grouped under a nested collapsible SubGroupNode.
  */
 
+import { resolveFileIconKey } from "../components/CustomWidget/components/upload/FileTypeIcon";
 import type { LayerNode, MainGroupNode, SubGroupNode } from "../types/addLayer";
 import type { MyFileRecord, MyFileSubItemConfig, SessionUploadEntry } from "../types/myFiles";
 import type { UploadGeometryType } from "../types/upload";
@@ -99,6 +100,7 @@ function toMyFileLayerNode(rec: MyFileRecord, mainGroupTitle: string, isOwner: b
     return {
         id: `myfile::${rec.id}`, title: rec.layerName || rec.fileName, mainGroup: mainGroupTitle,
         subGroup: rec.category || "Uploaded Files", webMapId: "my-files", iconKey: rec.categoryIcon || "upload",
+        fileFormat: resolveFileIconKey(rec.fileName, rec.fileExt),
         geometryType: geomType, symbology,
         availableFields: firstItemCfg?.availableFields?.length ? firstItemCfg.availableFields : activeLabel?.field ? [activeLabel.field, "CADLayer"] : undefined,
         displayField: rawPayload?.tabularConfig?.displayField || remotePayload?.tabularConfig?.displayField || firstItemCfg?.displayField,
@@ -144,7 +146,7 @@ function toMyFileSubGroupNode(
 
     return {
         key: `${mainGroupTitle}::${cat}::${rec.id}`, title: gdbTitle, mainGroup: mainGroupTitle,
-        webMapId: "my-files", iconKey: "layers", layers,
+        webMapId: "my-files", iconKey: resolveFileIconKey(rec.fileName, rec.fileExt) || "layers", layers,
         myFileRecordNode: toMyFileLayerNode(rec, mainGroupTitle, isOwner, isUnsaved),
         count: layers.length, activeCount: 0,
     };
@@ -153,27 +155,50 @@ function toMyFileSubGroupNode(
 function buildCategorySubGroups(
     records: MyFileRecord[], mainGroupTitle: string, isOwner: boolean, currentUser: string, unsavedIds: Set<string>
 ): SubGroupNode[] {
-    const byCategory = new Map<string, { iconKey?: string; layers: LayerNode[]; subGroups: SubGroupNode[] }>();
+    const byCategory = new Map<string, { iconKey?: string; layers: LayerNode[]; subGroupsByTitle: Map<string, SubGroupNode> }>();
     for (const rec of records) {
         const cat = rec.category?.trim() || "Uploaded Files";
-        if (!byCategory.has(cat)) byCategory.set(cat, { iconKey: rec.categoryIcon || "upload", layers: [], subGroups: [] });
+        if (!byCategory.has(cat)) {
+            byCategory.set(cat, { iconKey: rec.categoryIcon || "upload", layers: [], subGroupsByTitle: new Map() });
+        }
         const bucket = byCategory.get(cat)!;
         const subNames = getRecordSubNames(rec);
         const isUnsaved = unsavedIds.has(rec.id);
         if (isMultiLayerOrGdbRecord(rec, subNames)) {
             const nested = toMyFileSubGroupNode(rec, mainGroupTitle, cat, isOwner, subNames, currentUser, isUnsaved);
-            if (nested) bucket.subGroups.push(nested);
+            if (nested) {
+                const mergeKey = nested.title.trim().toLowerCase();
+                const existing = bucket.subGroupsByTitle.get(mergeKey);
+                if (existing) {
+                    const seenIds = new Set(existing.layers.map(l => l.id));
+                    for (const layer of nested.layers) {
+                        if (!seenIds.has(layer.id)) {
+                            existing.layers.push(layer);
+                            seenIds.add(layer.id);
+                        }
+                    }
+                    existing.count = existing.layers.length;
+                    if (!existing.myFileRecordNode && nested.myFileRecordNode) {
+                        existing.myFileRecordNode = nested.myFileRecordNode;
+                    }
+                } else {
+                    bucket.subGroupsByTitle.set(mergeKey, nested);
+                }
+            }
         } else {
             bucket.layers.push(toMyFileLayerNode(rec, mainGroupTitle, isOwner, isUnsaved));
         }
     }
-    return Array.from(byCategory.entries()).map(([catTitle, entry]) => ({
-        key: `${mainGroupTitle}::${catTitle}`, title: catTitle, mainGroup: mainGroupTitle,
-        webMapId: "my-files", iconKey: entry.iconKey, layers: entry.layers,
-        subGroups: entry.subGroups.length > 0 ? entry.subGroups : undefined,
-        count: entry.layers.length + entry.subGroups.reduce((acc, s) => acc + s.count, 0),
-        activeCount: 0,
-    }));
+    return Array.from(byCategory.entries()).map(([catTitle, entry]) => {
+        const subGroups = Array.from(entry.subGroupsByTitle.values());
+        return {
+            key: `${mainGroupTitle}::${catTitle}`, title: catTitle, mainGroup: mainGroupTitle,
+            webMapId: "my-files", iconKey: entry.iconKey, layers: entry.layers,
+            subGroups: subGroups.length > 0 ? subGroups : undefined,
+            count: entry.layers.length + subGroups.reduce((acc, s) => acc + s.count, 0),
+            activeCount: 0,
+        };
+    });
 }
 
 export function buildMyFilesGroups(

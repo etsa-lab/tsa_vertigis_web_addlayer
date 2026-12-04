@@ -13,6 +13,7 @@ import { isNodeActiveOnMap, isNodeHiddenOnMap } from "../../../utils/addLayerAct
 import { AddLayerGroupActions } from "./AddLayerGroupActions";
 import { resolveGroupIcon } from "./AddLayerGroupIcon";
 import { AddLayerLeafActions } from "./AddLayerLeafActions";
+import { renderCompactFileFormatIcon } from "./upload/FileTypeIcon";
 
 interface Props {
     catalog: MainGroupNode[];
@@ -206,7 +207,8 @@ export function AddLayerCatalogTree({
 
                 return (
                     <ListRow
-                        size="sm" title={node.title} selected={isOnMap || effectiveSelected || isNewlyAdded}
+                        size="sm" title={node.title} icon={node.fileFormat ? renderCompactFileFormatIcon(node.fileFormat) : undefined}
+                        selected={isOnMap || effectiveSelected || isNewlyAdded}
                         onClick={isOnMap && !isNewlyAdded ? undefined : () => { onClearHighlight?.(); if (!isOnMap) onSelectLayer(node); }}
                         badges={
                             node.mainGroup === "Shared With Me" && node.owner && !node.canShare ? (

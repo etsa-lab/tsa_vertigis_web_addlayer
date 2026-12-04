@@ -23,11 +23,10 @@ import {
     moveLayerInOrder, moveMainGroupInOrder, moveSubGroupInOrder, syncMapLayerOrder,
 } from "../utils/addLayerReorderUtils";
 
+import type { OverwriteTarget } from "../utils/uploadConflictUtils";
+
 export interface UploadedLayersPayload {
-    file: File;
-    parsedData: ParsedUploadData;
-    options: UploadOptions;
-    layers: any[];
+    file: File; parsedData: ParsedUploadData; options: UploadOptions; layers: any[]; overwriteTargets?: OverwriteTarget[];
 }
 
 export function useAddLayerCatalog(
@@ -142,27 +141,24 @@ export function useAddLayerCatalog(
         } finally { clearInterval(timer); setIsAdding(false); setAddingProgress(0); }
     }, [mapModel, myFiles.myFilesRecordsById, myFiles.sessionUploadsById, onNotifyAdded, onNotifyError, portalUrl, selectedNodes, syncMapState, tokenUrl]);
 
-    const handleAddUploadedLayers = useCallback(async ({ file, parsedData, options, layers }: UploadedLayersPayload) => {
+    const handleAddUploadedLayers = useCallback(async ({ file, parsedData, options, layers, overwriteTargets }: UploadedLayersPayload) => {
         if (!mapModel || layers.length === 0) return;
+        for (const t of overwriteTargets || []) {
+            await myFiles.handleDeleteMyFile(t.subName ? `${t.recordId}::${t.subName}` : t.recordId);
+            removeLayerFromMap(mapModel, { id: t.subName ? `myfile::${t.recordId}::${t.subName}` : `myfile::${t.recordId}`, title: t.layerTitle, mainGroup: "My Files", subGroup: t.category, webMapId: "my-files" });
+        }
         const cat = (options.targetCategory || "Uploaded Files").trim() || "Uploaded Files";
         const entryId = `mf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         const subNames = parsedData.type === "shapefile" ? parsedData.data.items.filter(i => i.selected).map(i => i.name) : [];
         const isMultiOrGdb = subNames.length > 1 || (file.name.toLowerCase().includes(".gdb") && subNames.length >= 1);
         const nodeIds = isMultiOrGdb ? subNames.map(s => `myfile::${entryId}::${s}`) : [`myfile::${entryId}`];
-
         await addUploadedLayersToMap(mapModel, layers, cat, options.categoryIcon, nodeIds);
         myFiles.addSessionUpload({
-            id: entryId, file, parsedData, options, createdLayers: layers,
-            fileName: file.name, fileSizeBytes: file.size, layerName: options.layerName.trim() || file.name,
-            category: cat, categoryIcon: options.categoryIcon || "upload", subNames, createdAt: new Date().toISOString(),
+            id: entryId, file, parsedData, options, createdLayers: layers, fileName: file.name, fileSizeBytes: file.size,
+            layerName: options.layerName.trim() || file.name, category: cat, categoryIcon: options.categoryIcon || "upload", subNames, createdAt: new Date().toISOString(),
         });
         syncMapState();
-        setExpandedKeys(prev => {
-            const next = new Set(prev);
-            next.add("My Files::my-files"); next.add(`My Files::${cat}`);
-            if (isMultiOrGdb) next.add(`My Files::${cat}::${entryId}`);
-            return next;
-        });
+        setExpandedKeys(prev => { const next = new Set(prev); next.add("My Files::my-files"); next.add(`My Files::${cat}`); if (isMultiOrGdb) next.add(`My Files::${cat}::${entryId}`); return next; });
         setNewlyAddedIds(new Set(nodeIds));
         onNotifyAdded?.(subNames.length > 0 ? subNames : [options.layerName.trim() || file.name]);
     }, [mapModel, myFiles, onNotifyAdded, syncMapState]);

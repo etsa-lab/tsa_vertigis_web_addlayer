@@ -1,5 +1,5 @@
 import { InlineMessage, Select, SPACE, SPACE_ROLE, TextField } from "@geosynk/vsw-ui";
-import { Box, Stack, Typography } from "@mui/material";
+import { Box, Paper, Stack, Typography } from "@mui/material";
 import * as React from "react";
 
 import type { ExistingFileSummary } from "../../../../types/myFiles";
@@ -45,7 +45,8 @@ export function UploadOptionsForm({
     const shapeData = parsedData.type === "shapefile" ? parsedData.data : null;
 
     const vectorItems = shapeData?.items || [];
-    const showLayerName = isTabular || isCad || vectorItems.length === 1;
+    const isGroupArchive = !isTabular && !isCad && vectorItems.length > 1;
+    const nameFieldLabel = isGroupArchive ? "Group Name" : "Layer Name";
     const missingCrsCount = React.useMemo(
         () => vectorItems.filter(i => !i.detectedCrs && !i.detectedPrjName).length,
         [vectorItems]
@@ -67,48 +68,50 @@ export function UploadOptionsForm({
 
     return (
         <Stack spacing={SPACE_ROLE.fieldGap}>
-            <Stack direction="row" spacing={SPACE.sm} flexWrap="wrap" useFlexGap>
-                {showLayerName && (
-                    <Box sx={{ flex: 1, minWidth: 200 }}>
+            <Paper variant="outlined">
+                <Stack spacing={SPACE_ROLE.fieldGap} sx={{ p: SPACE_ROLE.cardPadding }}>
+                    <Stack direction="row" spacing={SPACE.sm} flexWrap="wrap" useFlexGap>
+                        <Box sx={{ flex: 1, minWidth: 200 }}>
+                            <TextField
+                                label={nameFieldLabel}
+                                value={options.layerName}
+                                onChange={layerName => onOptionsChange({ ...options, layerName })}
+                            />
+                        </Box>
+
+                        <Box sx={{ flex: 1, minWidth: 200 }}>
+                            <Select<string>
+                                label="Category / Group"
+                                options={categoryOptions}
+                                value={selectedCategoryValue}
+                                onChange={val => {
+                                    if (val === CUSTOM_CATEGORY_VALUE) {
+                                        setUseCustomCategory(true);
+                                        onOptionsChange({ ...options, targetCategory: "" });
+                                    } else {
+                                        setUseCustomCategory(false);
+                                        onOptionsChange({ ...options, targetCategory: val });
+                                    }
+                                }}
+                            />
+                        </Box>
+                    </Stack>
+
+                    {selectedCategoryValue === CUSTOM_CATEGORY_VALUE && (
                         <TextField
-                            label="Layer Name"
-                            value={options.layerName}
-                            onChange={layerName => onOptionsChange({ ...options, layerName })}
+                            label="New Category Name"
+                            placeholder="Enter new category name"
+                            value={options.targetCategory}
+                            onChange={targetCategory => onOptionsChange({ ...options, targetCategory })}
                         />
-                    </Box>
-                )}
+                    )}
 
-                <Box sx={{ flex: 1, minWidth: 200 }}>
-                    <Select<string>
-                        label="Category / Group"
-                        options={categoryOptions}
-                        value={selectedCategoryValue}
-                        onChange={val => {
-                            if (val === CUSTOM_CATEGORY_VALUE) {
-                                setUseCustomCategory(true);
-                                onOptionsChange({ ...options, targetCategory: "" });
-                            } else {
-                                setUseCustomCategory(false);
-                                onOptionsChange({ ...options, targetCategory: val });
-                            }
-                        }}
+                    <CategoryIconBar
+                        selectedIcon={options.categoryIcon || "upload"}
+                        onSelectIcon={categoryIcon => onOptionsChange({ ...options, categoryIcon })}
                     />
-                </Box>
-            </Stack>
-
-            {selectedCategoryValue === CUSTOM_CATEGORY_VALUE && (
-                <TextField
-                    label="New Category Name"
-                    placeholder="Enter new category name"
-                    value={options.targetCategory}
-                    onChange={targetCategory => onOptionsChange({ ...options, targetCategory })}
-                />
-            )}
-
-            <CategoryIconBar
-                selectedIcon={options.categoryIcon || "upload"}
-                onSelectIcon={categoryIcon => onOptionsChange({ ...options, categoryIcon })}
-            />
+                </Stack>
+            </Paper>
 
             {isCad && parsedData.type === "cad" && (
                 <InlineMessage tone="warning">

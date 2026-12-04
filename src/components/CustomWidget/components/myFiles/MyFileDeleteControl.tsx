@@ -1,5 +1,6 @@
-import { Button, Dialog, IconButton, SPACE } from "@geosynk/vsw-ui";
-import { Stack, Typography } from "@mui/material";
+import { Button, COLOR, Dialog, IconButton, PanelBanner, SPACE, SPACE_ROLE } from "@geosynk/vsw-ui";
+import { Box, Stack, Typography } from "@mui/material";
+import { Trash2 } from "lucide-react";
 import * as React from "react";
 
 import type { LayerNode } from "../../../../types/addLayer";
@@ -52,7 +53,7 @@ export function MyFileDeleteControl({
             <IconButton
                 size="sm"
                 variant="ghost-danger"
-                icon="delete"
+                icon={<Trash2 size={16} />}
                 label={
                     isBatch
                         ? `Delete ${displayTitle} (${count} ${fileWord}) from My Files`
@@ -70,10 +71,12 @@ export function MyFileDeleteControl({
                     if (!deleting) setConfirmOpen(false);
                 }}
                 title={isBatch ? `Delete "${displayTitle}" from My Files?` : "Delete layer from My Files?"}
+                headerless
                 width="sm"
                 startAction={
                     <Button
                         variant="secondary"
+                        size="sm"
                         onClick={() => setConfirmOpen(false)}
                         disabled={deleting}
                     >
@@ -83,6 +86,8 @@ export function MyFileDeleteControl({
                 actions={
                     <Button
                         variant="danger"
+                        size="sm"
+                        icon={<Trash2 size={15} />}
                         onClick={() => {
                             void handleConfirmDelete();
                         }}
@@ -92,28 +97,57 @@ export function MyFileDeleteControl({
                     </Button>
                 }
             >
-                <Stack spacing={SPACE.sm}>
-                    <Typography variant="body2">
-                        {isBatch ? (
-                            <>
-                                Are you sure you want to permanently delete all{" "}
-                                <strong>
-                                    {count} {fileWord}
-                                </strong>{" "}
-                                in <strong>&ldquo;{displayTitle}&rdquo;</strong> from My Files?
-                            </>
-                        ) : (
-                            <>
-                                Are you sure you want to permanently delete{" "}
-                                <strong>&ldquo;{displayTitle}&rdquo;</strong> from My Files?
-                            </>
-                        )}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                        {isBatch
-                            ? `This will permanently remove your saved ${fileWord} and cannot be undone. Other users' files are not affected.`
-                            : "This will permanently remove the saved layer and cannot be undone."}
-                    </Typography>
+                <Stack spacing={SPACE_ROLE.sectionGap}>
+                    <Box
+                        sx={{
+                            "& .vsui-banner": {
+                                // vertigis-rule-disable NO_COSMETIC_SX -- user-requested red danger banner header for delete confirmation modal
+                                backgroundColor: COLOR.status.error.solid, color: COLOR.status.error.onSolid,
+                            },
+                            "& .vsui-banner .vsui-panel-icon, & .vsui-banner .vsui-icon-btn": {
+                                // vertigis-rule-disable NO_COSMETIC_SX -- white foreground for icons on red danger banner
+                                color: COLOR.status.error.onSolid,
+                            },
+                        }}
+                    >
+                        <PanelBanner
+                            title={isBatch ? `Delete "${displayTitle}"?` : "Delete from My Files?"}
+                            icon={<Trash2 size={18} />}
+                            actions={
+                                <IconButton
+                                    icon="close"
+                                    label="Close"
+                                    onClick={() => {
+                                        if (!deleting) setConfirmOpen(false);
+                                    }}
+                                    disabled={deleting}
+                                />
+                            }
+                        />
+                    </Box>
+                    <Stack spacing={SPACE.sm}>
+                        <Typography variant="body2">
+                            {isBatch ? (
+                                <>
+                                    Are you sure you want to permanently delete all{" "}
+                                    <strong>
+                                        {count} {fileWord}
+                                    </strong>{" "}
+                                    in <strong>&ldquo;{displayTitle}&rdquo;</strong> from My Files?
+                                </>
+                            ) : (
+                                <>
+                                    Are you sure you want to permanently delete{" "}
+                                    <strong>&ldquo;{displayTitle}&rdquo;</strong> from My Files?
+                                </>
+                            )}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                            {isBatch
+                                ? `This will permanently remove your saved ${fileWord} and cannot be undone. Other users' files are not affected.`
+                                : "This will permanently remove the saved layer and cannot be undone."}
+                        </Typography>
+                    </Stack>
                 </Stack>
             </Dialog>
         </>

@@ -25,6 +25,8 @@ import {
 import * as React from "react";
 import type { PanelIconSource } from "@geosynk/vsw-ui";
 
+import { renderCompactFileFormatIcon } from "./upload/FileTypeIcon";
+
 export interface CategoryIconOption {
     key: string;
     label: string;
@@ -49,9 +51,17 @@ export const CATEGORY_ICON_OPTIONS: CategoryIconOption[] = [
 ];
 
 export function resolveGroupIcon(title: string, depth: number, iconKey?: string): PanelIconSource {
+    if (iconKey?.startsWith("file:")) {
+        const fileIcon = renderCompactFileFormatIcon(iconKey);
+        if (fileIcon) return fileIcon;
+    }
     if (iconKey) {
         const matched = CATEGORY_ICON_OPTIONS.find(o => o.key === iconKey);
         if (matched) return matched.render();
+    }
+    if (depth > 0) {
+        const inferredFileIcon = renderCompactFileFormatIcon(title);
+        if (inferredFileIcon) return inferredFileIcon;
     }
 
     const t = title.toLowerCase();

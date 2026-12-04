@@ -1,5 +1,5 @@
-import { FileField, SPACE } from "@geosynk/vsw-ui";
-import { Box, Stack } from "@mui/material";
+import { FileField, SPACE, SPACE_ROLE } from "@geosynk/vsw-ui";
+import { Box, Paper, Stack } from "@mui/material";
 import * as React from "react";
 
 import { FileTypeIcon, type FileIconColor } from "./FileTypeIcon";
@@ -97,24 +97,26 @@ export function UploadDropZone({
     );
 
     return (
-        <Stack spacing={SPACE.xs}>
-            <FileField
-                files={files}
-                onChange={handleChange}
-                accept={ACCEPTED_FORMATS}
-                multiple={false}
-                placeholder="Choose a file or drag and drop here"
-                disabled={disabled}
-            />
-            {formatIconsRow}
-            <Box
-                component="input"
-                ref={filteredInputRef}
-                type="file"
-                disabled={disabled}
-                onChange={handleFilteredFileChange}
-                sx={{ display: "none" }}
-            />
-        </Stack>
+        <Paper variant="outlined">
+            <Stack spacing={SPACE.xs} sx={{ p: SPACE_ROLE.cardPadding }}>
+                <FileField
+                    files={files}
+                    onChange={handleChange}
+                    accept={ACCEPTED_FORMATS}
+                    multiple={false}
+                    placeholder="Choose a file or drag and drop here"
+                    disabled={disabled}
+                />
+                {formatIconsRow}
+                <Box
+                    component="input"
+                    ref={filteredInputRef}
+                    type="file"
+                    disabled={disabled}
+                    onChange={handleFilteredFileChange}
+                    sx={{ display: "none" }}
+                />
+            </Stack>
+        </Paper>
     );
 }

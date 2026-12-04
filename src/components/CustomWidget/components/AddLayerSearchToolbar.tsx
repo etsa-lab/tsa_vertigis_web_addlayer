@@ -118,8 +118,15 @@ export function AddLayerSearchToolbar({
             sx={{
                 width: "100%",
                 "& .vsui-toolbar": { pt: SPACE.xs, pb: SPACE.xs },
-                "& .vsui-toolbar .MuiIconButton-root.vsui-size-sm": {
+                "& .MuiIconButton-root.vsui-size-sm": {
                     width: 24, height: 24,
+                    "& svg": { width: 14, height: 14 },
+                },
+                "& .MuiButton-root.vsui-size-sm": {
+                    height: 24, paddingInline: "6px",
+                    // vertigis-rule-disable NO_COSMETIC_SX -- match compact toolbar button text size
+                    fontSize: "11px",
+                    "& .MuiButton-startIcon": { marginInlineEnd: "4px" },
                     "& svg": { width: 14, height: 14 },
                 },
                 "& .vsui-toolbar .MuiInputBase-input": {
@@ -222,7 +229,7 @@ export function AddLayerSearchToolbar({
                                     </Button>
                                 </Tooltip>
                                 <IconButton
-                                    size="sm" variant="danger" icon={<LayersMinus size={16} />}
+                                    size="sm" variant="danger" icon={<LayersMinus size={14} />}
                                     label={`Remove all ${activeOnMapCount} active layers from map`}
                                     onClick={onRemoveAllActive}
                                 />
