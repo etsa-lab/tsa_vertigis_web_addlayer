@@ -2,7 +2,7 @@ import { BusyOverlay, ErrorBoundary, SidebarPanel, VsuiThemeProvider } from "@ge
 import { Box } from "@mui/material";
 import type { LayoutElementProperties } from "@vertigis/web/components";
 import { LayoutElement } from "@vertigis/web/components";
-import { useWatchAndRerender } from "@vertigis/web/ui";
+import { UIContext, useWatchAndRerender } from "@vertigis/web/ui";
 import { LayersPlus } from "lucide-react";
 import * as React from "react";
 
@@ -98,6 +98,10 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
                 ? "empty"
                 : "ready";
 
+    const uiContext = React.useContext(UIContext);
+    const rawTitle = model.title || "Add Layer";
+    const translatedTitle = uiContext?.translate ? uiContext.translate(rawTitle) : rawTitle;
+    const panelTitle = translatedTitle && !translatedTitle.startsWith("language-") ? translatedTitle : "Add Layer";
     const autoExpandAll = Boolean(searchQuery.trim() || activeFilterCount > 0);
 
     return (
@@ -114,27 +118,16 @@ function CustomWidgetView(props: CustomWidgetProps): React.ReactElement {
         >
             <Box sx={{ position: "relative", width: "100%", height: "100%", minHeight: 0 }}>
                 {!loadingProgress.isReady ? (
-                    <SidebarPanel
-                        headerVariant="banner"
-                        title={model.title || "Add Layer"}
-                        icon={<LayersPlus size={20} />}
-                        padding="normal"
-                    >
+                    <SidebarPanel headerVariant="banner" title={panelTitle} icon={<LayersPlus size={20} />} padding="normal">
                         <AddLayerLoadingProgress
-                            progress={loadingProgress}
-                            error={catalogError}
-                            onRetry={() => void refreshCatalog()}
-                            onExit={() => void handleExit()}
+                            progress={loadingProgress} error={catalogError}
+                            onRetry={() => void refreshCatalog()} onExit={() => void handleExit()}
                         />
                     </SidebarPanel>
                 ) : (
                     <SidebarPanel
-                        headerVariant="banner"
-                        title={model.title || "Add Layer"}
-                        icon={<LayersPlus size={20} />}
-                        padding="dense"
-                        state={panelState}
-                        loadingLabel="Loading WebMap layer structure..."
+                        headerVariant="banner" title={panelTitle} icon={<LayersPlus size={20} />}
+                        padding="dense" state={panelState} loadingLabel="Loading WebMap layer structure..."
                         empty={{
                             icon: "search",
                             title: "No layers match",

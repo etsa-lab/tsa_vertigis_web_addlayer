@@ -59,7 +59,9 @@ const catalogMemoryCache = new Map<string, MainGroupNode[]>();
 
 let cachedToken: { token: string; expires: number; endpoint: string } | null = null;
 let activeToken = "";
+let capturedHumanPortalUser: string | null = null;
 const registeredHosts = new Set<string>();
+export function getCapturedPortalUser(): string | null { return capturedHumanPortalUser; }
 
 registerCacheClearer(() => {
     catalogMemoryCache.clear();
@@ -93,6 +95,11 @@ function normalize(str: string): string {
 
 function setupEsriSecurity(portalUrl: string, token: string, expires: number): void {
     if (!token) return;
+    if (!capturedHumanPortalUser) {
+        const creds = ((esriId as any).credentials as { userId?: string; token?: string }[] | undefined) || [];
+        const human = creds.find(c => c.userId && c.userId !== "TAS_Automation" && c.token !== token);
+        if (human?.userId) capturedHumanPortalUser = human.userId;
+    }
     activeToken = token;
     try {
         const parsed = new URL(portalUrl);
@@ -101,18 +108,8 @@ function setupEsriSecurity(portalUrl: string, token: string, expires: number): v
         for (const host of [portalOrigin, parsed.hostname, portalUrl]) {
             if (!esriConfig.request.trustedServers.includes(host)) esriConfig.request.trustedServers.push(host);
         }
-        for (const server of [
-            `${portalOrigin}/portal/sharing/rest`,
-            `${portalOrigin}/server/rest/services`,
-            `${portalOrigin}/server`,
-            `${portalOrigin}/image/rest/services`,
-            `${portalOrigin}/image`,
-            `${portalOrigin}/portal`,
-            portalUrl,
-            portalOrigin,
-        ]) {
-            esriId.registerToken({ server, token, expires, ssl: parsed.protocol === "https:" });
-        }
+        const servers = [`${portalOrigin}/portal/sharing/rest`, `${portalOrigin}/server/rest/services`, `${portalOrigin}/server`, `${portalOrigin}/image/rest/services`, `${portalOrigin}/image`, `${portalOrigin}/portal`, portalUrl, portalOrigin];
+        for (const server of servers) esriId.registerToken({ server, token, expires, ssl: parsed.protocol === "https:" });
         if (!registeredHosts.has(parsed.hostname)) {
             registeredHosts.add(parsed.hostname);
             const escaped = parsed.hostname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

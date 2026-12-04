@@ -8,7 +8,7 @@ import esriId from "@arcgis/core/identity/IdentityManager";
 import type { MyFileRecord, MyFileSaveConfig, MyFileShareScope, MyFileSubItemConfig, SessionUploadEntry } from "../types/myFiles";
 import type { ParsedUploadData, UploadOptions } from "../types/upload";
 import { buildCompositeCadGroupFromResults } from "./addLayerCadLayerService";
-import { DEFAULT_PORTAL_URL, getLastPowerAutomateToken } from "./addLayerPortalService";
+import { DEFAULT_PORTAL_URL, getCapturedPortalUser, getLastPowerAutomateToken } from "./addLayerPortalService";
 import { parseUploadedFile } from "./addLayerUploadService";
 import { normalizeParsedUpload, submitParsedUpload } from "./addLayerUploadSubmit";
 import {
@@ -23,14 +23,25 @@ export const activeMyFilesProvider = featureServiceMyFilesProvider;
 const parsedUploadMemoryCache = new Map<string, ParsedUploadData>();
 const cadGpResultsMemoryCache = new Map<string, any>();
 
+let cachedHumanPortalUser: string | null = null;
+
+function rememberHumanUser(user: string): string {
+    cachedHumanPortalUser = user;
+    setActiveMyFilesUser(user);
+    return user;
+}
+
 export function resolveCurrentMyFilesUser(): string {
     const paToken = getLastPowerAutomateToken();
     const creds = ((esriId as any).credentials as { userId?: string; token?: string }[] | undefined) || [];
     const humanCred = creds.find(c => c.userId && c.userId !== "TAS_Automation" && (!paToken || c.token !== paToken));
-    if (humanCred?.userId) return humanCred.userId;
+    if (humanCred?.userId) return rememberHumanUser(humanCred.userId);
+    if (cachedHumanPortalUser) return cachedHumanPortalUser;
+    const captured = getCapturedPortalUser();
+    if (captured) return rememberHumanUser(captured);
     const portalCred = (esriId as any).findCredential?.(`${DEFAULT_PORTAL_URL}/sharing/rest`);
     const portalUser = portalCred?.userId as string | undefined;
-    if (portalUser && portalUser !== "TAS_Automation" && (!paToken || portalCred?.token !== paToken)) return portalUser;
+    if (portalUser && portalUser !== "TAS_Automation" && (!paToken || portalCred?.token !== paToken)) return rememberHumanUser(portalUser);
     return getActiveMyFilesUser("dmolaei");
 }
 
@@ -50,9 +61,10 @@ export function buildMyFileRecordForSave(params: {
     options: UploadOptions;
     createdLayers: any[];
     saveConfig: MyFileSaveConfig;
+    ownerOverride?: string;
 }): MyFileRecord {
-    const { recordId, file, parsedData, options, createdLayers, saveConfig } = params;
-    const owner = resolveCurrentMyFilesUser();
+    const { recordId, file, parsedData, options, createdLayers, saveConfig, ownerOverride } = params;
+    const owner = ownerOverride?.trim() || resolveCurrentMyFilesUser();
     const now = new Date().toISOString();
     const ext = file.name.split(".").pop()?.toLowerCase() || "dat";
     const layerName = options.layerName.trim() || file.name;
@@ -124,6 +136,7 @@ export async function saveUploadToMyFiles(params: {
     options: UploadOptions;
     createdLayers: any[];
     saveConfig: MyFileSaveConfig;
+    ownerOverride?: string;
 }): Promise<MyFileRecord> {
     const record = buildMyFileRecordForSave(params);
     await persistPreparedMyFileRecord(record);

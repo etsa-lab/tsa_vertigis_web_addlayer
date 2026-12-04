@@ -140,12 +140,14 @@ export async function downloadRemoteMyFileAttachment(objectId: number): Promise<
 }
 
 export const featureServiceMyFilesProvider: MyFilesStorageProvider = {
-    async listAccessibleRecords(currentUser: string): Promise<MyFileRecord[]> {
+    async listAccessibleRecords(currentUser: string, forceRefresh = false): Promise<MyFileRecord[]> {
         const me = escSql(currentUser.trim().toLowerCase());
-        const cached = memoryRecordsByUser.get(me);
-        if (cached) return cached;
-        const localHit = readLocalMyFilesCache(me);
-        if (localHit) { memoryRecordsByUser.set(me, localHit); return localHit; }
+        if (!forceRefresh) {
+            const cached = memoryRecordsByUser.get(me);
+            if (cached) return cached;
+            const localHit = readLocalMyFilesCache(me);
+            if (localHit) { memoryRecordsByUser.set(me, localHit); return localHit; }
+        }
         if (!migrationCompleted) {
             migrationCompleted = true;
             try {

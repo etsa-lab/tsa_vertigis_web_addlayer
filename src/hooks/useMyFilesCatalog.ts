@@ -15,7 +15,7 @@ let persistedSessionUploads: SessionUploadEntry[] = [];
 
 export function useMyFilesCatalog() {
     const [myFilesVisible, setMyFilesVisible] = useState<boolean>(() => persistedMyFilesVisible);
-    const currentUser = useMemo(() => resolveCurrentMyFilesUser(), []);
+    const [currentUser, setCurrentUser] = useState<string>(() => resolveCurrentMyFilesUser());
     const [records, setRecords] = useState<MyFileRecord[]>([]);
     const [sessionUploads, setSessionUploads] = useState<SessionUploadEntry[]>(() => persistedSessionUploads);
     const [savingSessionIds, setSavingSessionIds] = useState<Set<string>>(() => new Set());
@@ -36,24 +36,26 @@ export function useMyFilesCatalog() {
         });
     }, []);
 
-    const refreshMyFiles = useCallback(async () => {
-        try { setRecords(await activeMyFilesProvider.listAccessibleRecords(currentUser)); }
+    const refreshMyFiles = useCallback(async (forceRefresh = false) => {
+        const activeUser = resolveCurrentMyFilesUser();
+        setCurrentUser(prev => (prev === activeUser ? prev : activeUser));
+        try { setRecords(await activeMyFilesProvider.listAccessibleRecords(activeUser, forceRefresh)); }
         catch { setRecords([]); }
-    }, [currentUser]);
+    }, []);
 
-    useEffect(() => { void refreshMyFiles(); }, [refreshMyFiles]);
+    useEffect(() => { void refreshMyFiles(false); }, [refreshMyFiles]);
 
     const toggleMyFilesVisible = useCallback(() => {
         updateMyFilesVisible(prev => {
             const next = !prev;
-            if (next && records.length === 0) void refreshMyFiles();
+            if (next) void refreshMyFiles(true);
             return next;
         });
-    }, [records.length, refreshMyFiles, updateMyFilesVisible]);
+    }, [refreshMyFiles, updateMyFilesVisible]);
 
     const showMyFiles = useCallback(() => {
         updateMyFilesVisible(true);
-        void refreshMyFiles();
+        void refreshMyFiles(true);
     }, [refreshMyFiles, updateMyFilesVisible]);
 
     const addSessionUpload = useCallback((entry: SessionUploadEntry) => {
@@ -64,12 +66,15 @@ export function useMyFilesCatalog() {
     const saveSessionUpload = useCallback(async (sessionId: string) => {
         const entry = sessionUploads.find(s => s.id === sessionId);
         if (!entry || savingSessionIds.has(sessionId)) return;
+        const activeUser = resolveCurrentMyFilesUser();
+        setCurrentUser(prev => (prev === activeUser ? prev : activeUser));
         setSavingSessionIds(prev => new Set(prev).add(sessionId));
         try {
             const savedRecord = await saveUploadToMyFiles({
                 recordId: entry.id, file: entry.file, parsedData: entry.parsedData,
                 options: entry.options, createdLayers: entry.createdLayers,
                 saveConfig: { save: true, shareScope: "private", sharedWith: [] },
+                ownerOverride: activeUser,
             });
             updateSessionUploads(prev => prev.filter(s => s.id !== sessionId));
             setRecords(prev => [savedRecord, ...prev.filter(r => r.id !== savedRecord.id)]);

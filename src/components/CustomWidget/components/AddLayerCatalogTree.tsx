@@ -155,7 +155,13 @@ export function AddLayerCatalogTree({
     const treeKey = autoExpandAll ? "open" : "closed";
 
     return (
-        <Box ref={treeContainerRef}>
+        <Box
+            ref={treeContainerRef}
+            sx={{
+                // vertigis-rule-disable NO_COSMETIC_SX -- user-requested compact 12px treeview label font size
+                "& .vsui-tree-label, & .vsui-list-row .MuiTypography-body2": { fontSize: "12px" },
+            }}
+        >
             <GroupTree<LayerNode>
                 key={treeKey} variant="category" label="AddLayer catalog tree view"
                 defaultOpen={autoExpandAll ? "all" : "none"}

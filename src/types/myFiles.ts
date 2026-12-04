@@ -86,7 +86,7 @@ export interface MyFileSaveConfig {
 }
 
 export interface MyFilesStorageProvider {
-    listAccessibleRecords(currentUser: string): Promise<MyFileRecord[]>;
+    listAccessibleRecords(currentUser: string, forceRefresh?: boolean): Promise<MyFileRecord[]>;
     saveRecord(record: MyFileRecord): Promise<void>;
     updateSharing(recordId: string, shareScope: MyFileShareScope, sharedWith: string[]): Promise<MyFileRecord | null>;
     deleteRecord(recordId: string): Promise<void>;
