@@ -4,26 +4,30 @@ import * as React from "react";
 
 import { formatUserFullName } from "../../../../services/myFilesGroupUsersService";
 import type { LayerNode } from "../../../../types/addLayer";
-import type { MyFileShareScope } from "../../../../types/myFiles";
+import type { MyFileSharePermissions, MyFileShareScope } from "../../../../types/myFiles";
 import { ShareAccessEditor } from "./ShareAccessEditor";
 
 interface Props {
     node: LayerNode;
-    onUpdateShare: (recordId: string, scope: MyFileShareScope, sharedWith: string[]) => Promise<void>;
+    onUpdateShare: (recordId: string, scope: MyFileShareScope, sharedWith: string[], permissions?: MyFileSharePermissions) => Promise<void>;
 }
 
 export function MyFileShareControl({ node, onUpdateShare }: Props): React.ReactElement | null {
     const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
     const [scope, setScope] = React.useState<MyFileShareScope>(node.shareScope || "private");
     const [sharedWith, setSharedWith] = React.useState<string[]>(node.sharedWith || []);
+    const [allowReshare, setAllowReshare] = React.useState<boolean>(Boolean(node.allowReshare));
+    const [allowDelete, setAllowDelete] = React.useState<boolean>(Boolean(node.allowDelete));
     const [saving, setSaving] = React.useState(false);
 
     if (!node.myFileId || !node.canShare) return null;
+    const isOwner = node.isOwner !== false;
     const recordId = node.myFileSubName ? `${node.myFileId}::${node.myFileSubName}` : node.myFileId;
     const currentScope = node.shareScope || "private";
-    const isShared = currentScope !== "private";
+    const currentShared = node.sharedWith || [];
+    const isShared = currentScope !== "private" && (currentScope === "project" || currentShared.length > 0);
 
-    const sharedNames = (node.sharedWith || []).map(u => formatUserFullName(u)).filter(Boolean);
+    const sharedNames = currentShared.map(u => formatUserFullName(u)).filter(Boolean);
     const tooltip = isShared
         ? `Shared with ${sharedNames.join(", ") || "group users"} (click to edit)`
         : "Share with group colleagues";
@@ -37,8 +41,10 @@ export function MyFileShareControl({ node, onUpdateShare }: Props): React.ReactE
                 label={tooltip}
                 onClick={e => {
                     e.stopPropagation();
-                    setScope(node.shareScope || "private");
-                    setSharedWith(node.sharedWith || []);
+                    setScope(isShared ? currentScope : "private");
+                    setSharedWith(isShared ? currentShared : []);
+                    setAllowReshare(isShared ? Boolean(node.allowReshare) : false);
+                    setAllowDelete(isShared ? Boolean(node.allowDelete) : false);
                     setAnchorEl(e.currentTarget);
                 }}
             />
@@ -48,7 +54,7 @@ export function MyFileShareControl({ node, onUpdateShare }: Props): React.ReactE
                 anchorEl={anchorEl}
                 onClose={() => setAnchorEl(null)}
                 title={`Share "${node.title}"`}
-                width={320}
+                width={340}
                 anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
                 transformOrigin={{ vertical: "top", horizontal: "right" }}
                 footer={
@@ -59,28 +65,56 @@ export function MyFileShareControl({ node, onUpdateShare }: Props): React.ReactE
                         <Button
                             variant="primary"
                             size="sm"
+                            icon={scope !== "private" && sharedWith.length > 0 ? "share" : undefined}
                             loading={saving}
                             onClick={async () => {
                                 setSaving(true);
                                 try {
-                                    await onUpdateShare(recordId, scope, sharedWith);
+                                    const hasRecipients = sharedWith.length > 0;
+                                    const nextScope: MyFileShareScope = isOwner
+                                        ? scope === "private" || !hasRecipients ? "private" : scope
+                                        : hasRecipients ? "colleagues" : "private";
+                                    const nextShared = nextScope === "private" ? [] : sharedWith;
+                                    const perms = isOwner
+                                        ? nextScope === "private"
+                                            ? { allowReshare: false, allowDelete: false }
+                                            : { allowReshare, allowDelete }
+                                        : undefined;
+                                    await onUpdateShare(recordId, nextScope, nextShared, perms);
+                                    if (nextScope === "private") {
+                                        setScope("private");
+                                        setSharedWith([]);
+                                        setAllowReshare(false);
+                                        setAllowDelete(false);
+                                    }
                                     setAnchorEl(null);
                                 } finally {
                                     setSaving(false);
                                 }
                             }}
                         >
-                            Save sharing
+                            {(scope === "private" || sharedWith.length === 0) && isOwner
+                                ? "Save private"
+                                : sharedWith.length === 1
+                                  ? "Share with 1 person"
+                                  : sharedWith.length > 1
+                                    ? `Share with ${sharedWith.length} people`
+                                    : "Save sharing"}
                         </Button>
                     </ButtonBar>
                 }
             >
                 <ShareAccessEditor
                     compact
-                    shareScope={scope}
+                    isOwner={isOwner}
+                    shareScope={isOwner ? scope : "colleagues"}
                     sharedWith={sharedWith}
+                    allowReshare={allowReshare}
+                    allowDelete={allowDelete}
                     onChangeScope={setScope}
                     onChangeSharedWith={setSharedWith}
+                    onChangeAllowReshare={setAllowReshare}
+                    onChangeAllowDelete={setAllowDelete}
                 />
             </PopoverPanel>
         </>

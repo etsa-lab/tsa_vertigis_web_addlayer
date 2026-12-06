@@ -7,17 +7,15 @@ import esriId from "@arcgis/core/identity/IdentityManager";
 
 import type { MyFileRecord, MyFileSaveConfig, MyFileShareScope, MyFileSubItemConfig, SessionUploadEntry } from "../types/myFiles";
 import type { ParsedUploadData, UploadOptions } from "../types/upload";
+import { applySavedStylesToRehydratedLayers } from "../utils/myFileStyleUtils";
 import { buildCompositeCadGroupFromResults } from "./addLayerCadLayerService";
 import { DEFAULT_PORTAL_URL, getCapturedPortalUser, getLastPowerAutomateToken } from "./addLayerPortalService";
 import { parseUploadedFile } from "./addLayerUploadService";
 import { normalizeParsedUpload, submitParsedUpload } from "./addLayerUploadSubmit";
-import {
-    directAttachmentBlobs,
-    pendingEnterpriseSaves,
-    upsertMyFileInMemory,
-} from "./myFilesEndpointService";
+import { directAttachmentBlobs, pendingEnterpriseSaves, upsertMyFileInMemory } from "./myFilesEndpointService";
 import { downloadRemoteMyFileAttachment, featureServiceMyFilesProvider } from "./myFilesFeatureServiceProvider";
 import { getActiveMyFilesUser, setActiveMyFilesUser } from "./myFilesLocalJsonProvider";
+import { loadRemoteStyleAttachment, mergeStyleBundleIntoRecord } from "./myFilesStyleAttachmentService";
 
 export const activeMyFilesProvider = featureServiceMyFilesProvider;
 const parsedUploadMemoryCache = new Map<string, ParsedUploadData>();
@@ -200,6 +198,7 @@ async function buildLayersFromRawFile(
     if (layers.length === 1 && totalSubCount <= 1 && !record.fileName.toLowerCase().includes(".gdb") && record.layerName) {
         layers[0].title = record.layerName;
     }
+    applySavedStylesToRehydratedLayers(layers, record);
     return { layers, category: record.category || "Uploaded Files", categoryIcon: record.categoryIcon || "upload" };
 }
 
@@ -209,6 +208,7 @@ function buildCadRehydrateResult(gpResults: any, record: MyFileRecord, symOverri
         layers[0].opacity = Math.max(0, Math.min(1, 1 - symOverride.transparency / 100));
         (layers[0] as any).__layerMeta.sym = symOverride;
     }
+    applySavedStylesToRehydratedLayers(layers, record);
     return { layers, category: record.category || "Uploaded Files", categoryIcon: record.categoryIcon || "upload" };
 }
 
@@ -217,28 +217,27 @@ export async function rehydrateMyFileToLayers(
     onlySubNames?: string[]
 ): Promise<{ layers: any[]; category: string; categoryIcon: string }> {
     if (parsedUploadMemoryCache.has(record.id) && record.payload.kind !== "cad-cached") {
-        return buildLayersFromRawFile(null, record, record.payload, onlySubNames);
+        const eff = record.payload.kind === "remote-attachment" ? mergeStyleBundleIntoRecord(record, await loadRemoteStyleAttachment(record.payload.objectId)) : record;
+        if (eff.payload.kind !== "cad-cached") return buildLayersFromRawFile(null, eff, eff.payload, onlySubNames);
     }
     if (cadGpResultsMemoryCache.has(record.id)) {
         const cached = cadGpResultsMemoryCache.get(record.id)!;
-        const activeSym = (record.payload.kind !== "raw-file" ? record.payload.symbology : undefined) || cached.symbology;
-        return buildCadRehydrateResult(cached.gpResults, record, activeSym);
+        const eff = record.payload.kind === "remote-attachment" ? mergeStyleBundleIntoRecord(record, await loadRemoteStyleAttachment(record.payload.objectId)) : record;
+        return buildCadRehydrateResult(cached.gpResults, eff, (eff.payload.kind !== "raw-file" ? eff.payload.symbology : undefined) || cached.symbology);
     }
     if (record.payload.kind === "remote-attachment") {
-        const blob = await downloadRemoteMyFileAttachment(record.payload.objectId);
-        if (record.payload.subKind === "cad-cached") {
+        const { blob, styleBundle } = await downloadRemoteMyFileAttachment(record.payload.objectId);
+        const eff = mergeStyleBundleIntoRecord(record, styleBundle);
+        const remotePayload = eff.payload.kind === "remote-attachment" ? eff.payload : record.payload;
+        if (remotePayload.subKind === "cad-cached") {
             const parsed = JSON.parse(await blob.text());
-            cadGpResultsMemoryCache.set(record.id, parsed);
-            return buildCadRehydrateResult(parsed.gpResults, record, record.payload.symbology || parsed.symbology);
+            cadGpResultsMemoryCache.set(eff.id, parsed);
+            return buildCadRehydrateResult(parsed.gpResults, eff, remotePayload.symbology || parsed.symbology);
         }
-        const file = new File([blob], record.fileName, { type: blob.type || "application/octet-stream" });
-        return buildLayersFromRawFile(file, record, record.payload, onlySubNames);
+        const file = new File([blob], eff.fileName, { type: blob.type || "application/octet-stream" });
+        return buildLayersFromRawFile(file, eff, remotePayload, onlySubNames);
     }
-
-    if (record.payload.kind === "cad-cached") {
-        return buildCadRehydrateResult(record.payload.gpResults, record, record.payload.symbology);
-    }
-
+    if (record.payload.kind === "cad-cached") return buildCadRehydrateResult(record.payload.gpResults, record, record.payload.symbology);
     const file = base64ToFile(record.payload.base64, record.fileName, record.payload.mimeType);
     return buildLayersFromRawFile(file, record, record.payload, onlySubNames);
 }

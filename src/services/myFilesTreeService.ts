@@ -107,7 +107,10 @@ function toMyFileLayerNode(rec: MyFileRecord, mainGroupTitle: string, isOwner: b
         identifyTitle: rawPayload?.tabularConfig?.identifyTitle || remotePayload?.tabularConfig?.identifyTitle || firstItemCfg?.identifyTitle,
         labelConfig: activeLabel, myFileId: rec.id,
         ...(isUnsaved ? { sessionUploadId: rec.id, isUnsavedUpload: true } : {}),
-        owner: rec.owner, shareScope: rec.shareScope, sharedWith: rec.sharedWith, canShare: isOwner && !isUnsaved,
+        owner: rec.owner, shareScope: rec.shareScope, sharedWith: rec.sharedWith, isOwner,
+        allowReshare: Boolean(rec.allowReshare), allowDelete: Boolean(rec.allowDelete),
+        canShare: !isUnsaved && (isOwner || Boolean(rec.allowReshare)),
+        canDelete: isOwner || isUnsaved || Boolean(rec.allowDelete),
     };
 }
 
@@ -132,7 +135,7 @@ function toMyFileSubGroupNode(
         const cfg = itemConfigs[subName];
         const geomType = inferSubItemGeometryType(subName, cfg?.geometryType, rec);
         return {
-            id: `myfile::${rec.id}::${subName}`, title: subName, mainGroup: mainGroupTitle,
+            id: `myfile::${rec.id}::${subName}`, title: cfg?.displayName?.trim() || subName, mainGroup: mainGroupTitle,
             subGroup: `${cat} / ${gdbTitle}`, webMapId: "my-files", iconKey: rec.categoryIcon || "layers",
             geometryType: geomType, symbology: cfg?.symbology || getDefaultSymbology(geomType, idx),
             availableFields: cfg?.availableFields?.length ? cfg.availableFields : cfg?.labelConfig?.field ? [cfg.labelConfig.field] : undefined,
@@ -140,7 +143,11 @@ function toMyFileSubGroupNode(
             myFileId: rec.id, myFileSubName: subName,
             ...(isUnsaved ? { sessionUploadId: rec.id, isUnsavedUpload: true } : {}),
             owner: isOwner ? undefined : rec.owner, shareScope: cfg?.shareScope ?? rec.shareScope,
-            sharedWith: cfg?.sharedWith ?? rec.sharedWith, canShare: isOwner && !isUnsaved,
+            sharedWith: cfg?.sharedWith ?? rec.sharedWith, isOwner,
+            allowReshare: Boolean(cfg?.allowReshare ?? rec.allowReshare),
+            allowDelete: Boolean(cfg?.allowDelete ?? rec.allowDelete),
+            canShare: !isUnsaved && (isOwner || Boolean(cfg?.allowReshare ?? rec.allowReshare)),
+            canDelete: isOwner || isUnsaved || Boolean(cfg?.allowDelete ?? rec.allowDelete),
         };
     });
 

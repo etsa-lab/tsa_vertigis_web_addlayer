@@ -101,9 +101,8 @@ export function useAddLayerCatalog(
 
     const clearSelection = useCallback(() => setSelectedNodes(new Map()), []);
 
-    const handleAddSelectedFiles = useCallback(async () => {
-        if (!mapModel || selectedNodes.size === 0) return;
-        const nodes = Array.from(selectedNodes.values());
+    const addNodesToMap = useCallback(async (nodes: LayerNode[], clearAllSelection: boolean) => {
+        if (!mapModel || nodes.length === 0) return;
         setAddingCount(nodes.length); setAddingProgress(12); setIsAdding(true);
         const timer = setInterval(() => setAddingProgress(prev => (prev < 88 ? prev + 4 : prev)), 120);
         try {
@@ -127,20 +126,23 @@ export function useAddLayerCatalog(
                 const sessionEntry = myFiles.sessionUploadsById.get(recId);
                 const rec = sessionEntry ? null : myFiles.myFilesRecordsById.get(recId);
                 if (!sessionEntry && !rec) continue;
-                const { layers, category, categoryIcon } = sessionEntry
-                    ? await rehydrateSessionUploadToLayers(sessionEntry, subNames.length > 0 ? subNames : undefined)
-                    : await rehydrateMyFileToLayers(rec!, subNames.length > 0 ? subNames : undefined);
-                await addUploadedLayersToMap(mapModel, layers, category, categoryIcon, recNodes.map(n => n.id));
+                const { layers, category, categoryIcon } = sessionEntry ? await rehydrateSessionUploadToLayers(sessionEntry, subNames.length > 0 ? subNames : undefined) : await rehydrateMyFileToLayers(rec!, subNames.length > 0 ? subNames : undefined);
+                const subGroupName = subNames.length > 0 ? (sessionEntry ? sessionEntry.layerName || sessionEntry.fileName : rec!.layerName || rec!.fileName) : undefined;
+                await addUploadedLayersToMap(mapModel, layers, category, categoryIcon, recNodes.map(n => n.id), subGroupName);
             }
-            setAddingProgress(100); syncMapState(); setSelectedNodes(new Map());
+            setAddingProgress(100); syncMapState();
+            setSelectedNodes(prev => { if (clearAllSelection) return new Map(); const next = new Map(prev); nodes.forEach(n => next.delete(n.id)); return next; });
             if (catalogNodes.length > 0 && addedCatalogCount === 0 && myFileNodes.length === 0) onNotifyError?.("Failed to add the selected layer(s) to the map.");
             else if (addedCatalogCount < catalogNodes.length) onNotifyError?.(`Added ${addedCatalogCount + myFileNodes.length} of ${nodes.length} layers; ${catalogNodes.length - addedCatalogCount} failed.`);
             else onNotifyAdded?.(nodes.map(n => n.title));
         } catch (err) {
-            console.error("[AddLayer] Failed adding selected files:", err);
+            console.error("[AddLayer] Failed adding layer(s):", err);
             onNotifyError?.(err instanceof Error ? err.message : "Failed to add selected layers to the map.");
         } finally { clearInterval(timer); setIsAdding(false); setAddingProgress(0); }
-    }, [mapModel, myFiles.myFilesRecordsById, myFiles.sessionUploadsById, onNotifyAdded, onNotifyError, portalUrl, selectedNodes, syncMapState, tokenUrl]);
+    }, [mapModel, myFiles.myFilesRecordsById, myFiles.sessionUploadsById, onNotifyAdded, onNotifyError, portalUrl, syncMapState, tokenUrl]);
+
+    const handleAddSelectedFiles = useCallback(() => addNodesToMap(Array.from(selectedNodes.values()), true), [addNodesToMap, selectedNodes]);
+    const handleAddSingleLayer = useCallback((node: LayerNode) => addNodesToMap([node], false), [addNodesToMap]);
 
     const handleAddUploadedLayers = useCallback(async ({ file, parsedData, options, layers, overwriteTargets }: UploadedLayersPayload) => {
         if (!mapModel || layers.length === 0) return;
@@ -153,7 +155,8 @@ export function useAddLayerCatalog(
         const subNames = parsedData.type === "shapefile" ? parsedData.data.items.filter(i => i.selected).map(i => i.name) : [];
         const isMultiOrGdb = subNames.length > 1 || (file.name.toLowerCase().includes(".gdb") && subNames.length >= 1);
         const nodeIds = isMultiOrGdb ? subNames.map(s => `myfile::${entryId}::${s}`) : [`myfile::${entryId}`];
-        await addUploadedLayersToMap(mapModel, layers, cat, options.categoryIcon, nodeIds);
+        const subGroupName = isMultiOrGdb ? (options.layerName.trim() || file.name) : undefined;
+        await addUploadedLayersToMap(mapModel, layers, cat, options.categoryIcon, nodeIds, subGroupName);
         myFiles.addSessionUpload({
             id: entryId, file, parsedData, options, createdLayers: layers, fileName: file.name, fileSizeBytes: file.size,
             layerName: options.layerName.trim() || file.name, category: cat, categoryIcon: options.categoryIcon || "upload", subNames, createdAt: new Date().toISOString(),
@@ -238,7 +241,7 @@ export function useAddLayerCatalog(
         searchQuery, setSearchQuery, filtersOpen, setFiltersOpen, selectedCategory, setSelectedCategory, selectedSubGroup, setSelectedSubGroup,
         statusFilter, setStatusFilter, selectionFilter, setSelectionFilter, expandedKeys, toggleExpand,
         activeState, activeOnMapCount: activeFlatNodes.length, allActiveHidden, selectedNodes, isAdding, addingCount, addingProgress,
-        toggleSelectLayer, toggleSelectBatch, clearSelection, handleAddSelectedFiles, handleAddUploadedLayers, locateExistingMyFile,
+        toggleSelectLayer, toggleSelectBatch, clearSelection, handleAddSelectedFiles, handleAddSingleLayer, handleAddUploadedLayers, locateExistingMyFile,
         handleRemoveLayer, handleRemoveBatch, handleToggleLayerVisibility, handleToggleBatchVisibility, handleToggleAllActiveVisibility,
         handleRemoveAllActive, handleZoom, handleUpdateLayerSettings, totalLayers: totalMatchingLayers,
         allCategories: baseCatalog.map(b => b.title), uploadCategories: myFiles.ownedCategories, allSubGroups, myFiles,

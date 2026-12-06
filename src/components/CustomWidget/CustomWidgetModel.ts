@@ -85,17 +85,6 @@ export class CustomWidgetModel extends ComponentModelBase<CustomWidgetModelPrope
 
     public async openLayerStyler(layerId: string, layer?: unknown, layoutIdOverride?: string): Promise<boolean> {
         let handled = false;
-        try {
-            const cmd = this.messages.command<{ layerId?: string; layers?: unknown[] }>("layer-styler.open");
-            const payload = layer ? { layerId, layers: [layer] } : { layerId };
-            if (cmd.canExecute(payload)) {
-                await cmd.execute(payload);
-                handled = true;
-            }
-        } catch {
-            // Host command not registered or failed; check layout activation below.
-        }
-
         const layoutId = (layoutIdOverride ?? this.symbologyLayoutId)?.trim();
         if (layoutId) {
             try {
@@ -108,6 +97,21 @@ export class CustomWidgetModel extends ComponentModelBase<CustomWidgetModelPrope
                 // Ignore activation failure if host layout ID is unavailable.
             }
         }
+
+        try {
+            const cmd = this.messages.command<{ layerId?: string; layers?: unknown[] }>("layer-styler.open");
+            const cleanPayload = { layerId };
+            if (cmd.canExecute(cleanPayload)) {
+                await cmd.execute(cleanPayload);
+                handled = true;
+            } else if (layer && cmd.canExecute({ layerId, layers: [layer] })) {
+                await cmd.execute({ layerId, layers: [layer] });
+                handled = true;
+            }
+        } catch (err) {
+            console.warn("[AddLayer] layer-styler.open failed:", err);
+        }
+
         return handled;
     }
 

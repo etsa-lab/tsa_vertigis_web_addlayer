@@ -3,12 +3,13 @@
  * unsaved session uploads, on-demand Save to Enterprise, sharing, and deletion.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { buildMyFilesGroups } from "../services/myFilesTreeService";
 import { activeMyFilesProvider, resolveCurrentMyFilesUser, saveUploadToMyFiles, updateMyFileSharing } from "../services/myFilesService";
-import type { ExistingFileSummary, MyFileRecord, MyFileShareScope, MyFileSubItemConfig, SessionUploadEntry } from "../types/myFiles";
+import type { ExistingFileSummary, MyFileRecord, MyFileSharePermissions, MyFileShareScope, MyFileSubItemConfig, SavedLayerStyle, SessionUploadEntry } from "../types/myFiles";
 import type { LayerSettingsPatch } from "../types/upload";
+import { useMyFilesRename } from "./useMyFilesRename";
 
 let persistedMyFilesVisible = false;
 let persistedSessionUploads: SessionUploadEntry[] = [];
@@ -17,6 +18,8 @@ export function useMyFilesCatalog() {
     const [myFilesVisible, setMyFilesVisible] = useState<boolean>(() => persistedMyFilesVisible);
     const [currentUser, setCurrentUser] = useState<string>(() => resolveCurrentMyFilesUser());
     const [records, setRecords] = useState<MyFileRecord[]>([]);
+    const recordsRef = useRef<MyFileRecord[]>(records);
+    recordsRef.current = records;
     const [sessionUploads, setSessionUploads] = useState<SessionUploadEntry[]>(() => persistedSessionUploads);
     const [savingSessionIds, setSavingSessionIds] = useState<Set<string>>(() => new Set());
 
@@ -90,35 +93,39 @@ export function useMyFilesCatalog() {
         await Promise.all(unique.map(id => saveSessionUpload(id)));
     }, [saveSessionUpload]);
 
-    const handleUpdateMyFileShare = useCallback(async (targetId: string, scope: MyFileShareScope, sharedWith: string[]) => {
+    const handleUpdateMyFileShare = useCallback(async (targetId: string, scope: MyFileShareScope, sharedWith: string[], permissions?: MyFileSharePermissions) => {
         const [recordId, subName] = targetId.includes("::") ? targetId.split("::") : [targetId, undefined];
-        let updatedRecord: MyFileRecord | null = null;
-        setRecords(prev => prev.map(rec => {
-            if (rec.id !== recordId) return rec;
-            if (subName && rec.payload.kind !== "cad-cached") {
-                const cfgs: Record<string, MyFileSubItemConfig> = { ...(rec.payload.itemConfigs || {}) };
-                cfgs[subName] = { ...(cfgs[subName] || { name: subName }), shareScope: scope, sharedWith };
-                const allSubNames = rec.payload.selectedSubNames || Object.keys(cfgs);
-                const unionUsers = new Set<string>();
-                let anyShared = false;
-                for (const sName of allSubNames) {
-                    const sScope = cfgs[sName]?.shareScope ?? rec.shareScope;
-                    if (sScope !== "private") { anyShared = true; for (const u of cfgs[sName]?.sharedWith ?? rec.sharedWith) unionUsers.add(u); }
-                }
-                updatedRecord = {
-                    ...rec, shareScope: anyShared ? "colleagues" : "private", sharedWith: Array.from(unionUsers),
-                    updatedAt: new Date().toISOString(), payload: { ...rec.payload, itemConfigs: cfgs },
-                };
-                return updatedRecord;
+        const effScope: MyFileShareScope = scope === "colleagues" && sharedWith.length === 0 ? "private" : scope;
+        const effUsers = effScope === "private" ? [] : sharedWith;
+        const rec = recordsRef.current.find(r => r.id === recordId);
+        if (!rec) { await updateMyFileSharing(recordId, effScope, effUsers); return; }
+        const nextReshare = effScope === "private" ? false : (permissions?.allowReshare ?? rec.allowReshare ?? false);
+        const nextDelete = effScope === "private" ? false : (permissions?.allowDelete ?? rec.allowDelete ?? false);
+        let updatedRecord: MyFileRecord;
+        if (subName && rec.payload.kind !== "cad-cached") {
+            const cfgs: Record<string, MyFileSubItemConfig> = { ...(rec.payload.itemConfigs || {}) };
+            cfgs[subName] = { ...(cfgs[subName] || { name: subName }), shareScope: effScope, sharedWith: effUsers, allowReshare: nextReshare, allowDelete: nextDelete };
+            const allSubNames = rec.payload.selectedSubNames || Object.keys(cfgs);
+            const unionUsers = new Set<string>();
+            let anyShared = false;
+            for (const sName of allSubNames) {
+                const sScope = cfgs[sName]?.shareScope ?? rec.shareScope;
+                const sUsers = cfgs[sName]?.sharedWith ?? rec.sharedWith;
+                if (sScope !== "private" && (sScope === "project" || sUsers.length > 0)) { anyShared = true; for (const u of sUsers) unionUsers.add(u); }
             }
+            updatedRecord = {
+                ...rec, shareScope: anyShared ? "colleagues" : "private", sharedWith: Array.from(unionUsers),
+                allowReshare: anyShared ? rec.allowReshare : false, allowDelete: anyShared ? rec.allowDelete : false,
+                updatedAt: new Date().toISOString(), payload: { ...rec.payload, itemConfigs: cfgs },
+            };
+        } else {
             const nextPayload = rec.payload.kind !== "cad-cached" && rec.payload.itemConfigs
-                ? { ...rec.payload, itemConfigs: Object.fromEntries(Object.entries(rec.payload.itemConfigs).map(([k, v]) => [k, { ...v, shareScope: scope, sharedWith }])) }
+                ? { ...rec.payload, itemConfigs: Object.fromEntries(Object.entries(rec.payload.itemConfigs).map(([k, v]) => [k, { ...v, shareScope: effScope, sharedWith: effUsers, allowReshare: nextReshare, allowDelete: nextDelete }])) }
                 : rec.payload;
-            updatedRecord = { ...rec, shareScope: scope, sharedWith, updatedAt: new Date().toISOString(), payload: nextPayload };
-            return updatedRecord;
-        }));
-        if (updatedRecord) await activeMyFilesProvider.saveRecord(updatedRecord);
-        else await updateMyFileSharing(recordId, scope, sharedWith);
+            updatedRecord = { ...rec, shareScope: effScope, sharedWith: effUsers, allowReshare: nextReshare, allowDelete: nextDelete, updatedAt: new Date().toISOString(), payload: nextPayload };
+        }
+        setRecords(prev => prev.map(r => (r.id === recordId ? updatedRecord : r)));
+        await activeMyFilesProvider.saveRecord(updatedRecord);
     }, []);
 
     const handleDeleteMyFile = useCallback(async (targetId: string) => {
@@ -189,6 +196,19 @@ export function useMyFilesCatalog() {
         }));
     }, [updateSessionUploads]);
 
+    const saveMyFileStyle = useCallback(async (recordId: string, savedStyle: SavedLayerStyle, subItemName?: string) => {
+        const rec = recordsRef.current.find(r => r.id === recordId);
+        if (!rec) return;
+        const nextPayload: MyFileRecord["payload"] = rec.payload.kind === "cad-cached"
+            ? { ...rec.payload, savedStyle }
+            : subItemName && rec.payload.itemConfigs
+              ? { ...rec.payload, itemConfigs: { ...rec.payload.itemConfigs, [subItemName]: { ...(rec.payload.itemConfigs[subItemName] || { name: subItemName }), savedStyle } } }
+              : { ...rec.payload, savedStyle };
+        const updatedRecord: MyFileRecord = { ...rec, payload: nextPayload, updatedAt: new Date().toISOString() };
+        setRecords(prev => prev.map(r => (r.id === recordId ? updatedRecord : r)));
+        await activeMyFilesProvider.saveRecord(updatedRecord);
+    }, []);
+
     const recordsById = useMemo(() => new Map(records.map(r => [r.id, r])), [records]);
     const sessionUploadsById = useMemo(() => new Map(sessionUploads.map(s => [s.id, s])), [sessionUploads]);
     const myFilesGroups = useMemo(() => (myFilesVisible ? buildMyFilesGroups(records, currentUser, sessionUploads) : []), [myFilesVisible, records, currentUser, sessionUploads]);
@@ -214,10 +234,13 @@ export function useMyFilesCatalog() {
         }),
     ], [records, sessionUploads]);
 
+    const { renameMyFileLayer, editMyFileGroup } = useMyFilesRename({ currentUser, recordsRef, setRecords, updateSessionUploads });
+
     return {
         myFilesVisible, myFilesCount: records.length + sessionUploads.length, myFilesGroups,
         myFilesRecordsById: recordsById, sessionUploadsById, savingSessionIds, ownedCategories, existingFileSummaries,
         toggleMyFilesVisible, showMyFiles, refreshMyFiles, addSessionUpload,
-        saveSessionUpload, saveSessionUploadsBatch, handleUpdateMyFileShare, handleDeleteMyFile, updateMyFileSettings,
+        saveSessionUpload, saveSessionUploadsBatch, handleUpdateMyFileShare, handleDeleteMyFile, updateMyFileSettings, saveMyFileStyle,
+        renameMyFileLayer, editMyFileGroup,
     };
 }

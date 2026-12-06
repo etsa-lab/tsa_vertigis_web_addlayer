@@ -4,7 +4,7 @@ import { LayersMinus } from "lucide-react";
 import * as React from "react";
 
 import type { LayerNode } from "../../../types/addLayer";
-import type { MyFileShareScope } from "../../../types/myFiles";
+import type { MyFileSharePermissions, MyFileShareScope } from "../../../types/myFiles";
 import type { LayerSettingsPatch } from "../../../types/upload";
 import { AddLayerReorderControls } from "./AddLayerReorderControls";
 import { UploadedLayerSymbologyControl } from "./UploadedLayerSymbologyControl";
@@ -23,10 +23,13 @@ interface Props {
     onMove?: (direction: "up" | "down") => void;
     savingSessionIds?: Set<string>;
     onSaveSessionUploads?: (sessionIds: string[]) => Promise<void>;
-    onUpdateMyFileShare?: (recordId: string, scope: MyFileShareScope, sharedWith: string[]) => Promise<void>;
+    onUpdateMyFileShare?: (recordId: string, scope: MyFileShareScope, sharedWith: string[], permissions?: MyFileSharePermissions) => Promise<void>;
     onDeleteMyFile?: (recordId: string) => Promise<void>;
     onOpenSymbology?: (node: LayerNode) => Promise<boolean>;
     onUpdateLayerSettings?: (node: LayerNode, patch: LayerSettingsPatch) => void;
+    isStyleDirty?: boolean;
+    onSaveLayerStyle?: (node: LayerNode) => Promise<void>;
+    onAddLayer?: (node: LayerNode) => void;
     onZoomLayer: (node: LayerNode) => void;
     onToggleLayerVisibility: (node: LayerNode) => void;
     onRemoveLayer: (node: LayerNode) => void;
@@ -47,12 +50,18 @@ export function AddLayerLeafActions({
     onDeleteMyFile,
     onOpenSymbology,
     onUpdateLayerSettings,
+    isStyleDirty = false,
+    onSaveLayerStyle,
+    onAddLayer,
     onZoomLayer,
     onToggleLayerVisibility,
     onRemoveLayer,
 }: Props): React.ReactElement {
+    const [savingStyle, setSavingStyle] = React.useState(false);
+    const canSaveStyle = Boolean(isStyleDirty && isOnMap && node.myFileId && !node.isUnsavedUpload && node.isOwner !== false && onSaveLayerStyle);
+
     return (
-        <Stack direction="row" spacing={SPACE.none} alignItems="center">
+        <Stack direction="row" spacing={SPACE.xs} alignItems="center">
             {reorderMode && onMove && (
                 <AddLayerReorderControls
                     canMoveUp={canMoveUp}
@@ -80,8 +89,33 @@ export function AddLayerLeafActions({
                     onUpdateSettings={onUpdateLayerSettings}
                 />
             )}
+            {canSaveStyle && onSaveLayerStyle && (
+                <IconButton
+                    size="sm"
+                    icon="save"
+                    disabled={savingStyle}
+                    label={`Save current style for "${node.title}" to My Files`}
+                    onClick={e => {
+                        e.stopPropagation();
+                        setSavingStyle(true);
+                        void onSaveLayerStyle(node).finally(() => setSavingStyle(false));
+                    }}
+                />
+            )}
             {isSelected && !isOnMap && (
                 <Icon name="check" size="sm" title="Selected" />
+            )}
+            {!isOnMap && onAddLayer && (
+                <IconButton
+                    size="sm"
+                    className="addlayer-add-btn"
+                    icon="add"
+                    label={`Add ${node.title} to map`}
+                    onClick={e => {
+                        e.stopPropagation();
+                        onAddLayer(node);
+                    }}
+                />
             )}
             {isOnMap && (
                 <>
@@ -93,7 +127,7 @@ export function AddLayerLeafActions({
                     />
                     <IconButton
                         size="sm"
-                        selected={!isHiddenOnMap}
+                        className={!isHiddenOnMap ? "addlayer-eye-visible" : undefined}
                         icon={isHiddenOnMap ? "hide" : "show"}
                         label={
                             isHiddenOnMap

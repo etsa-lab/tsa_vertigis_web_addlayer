@@ -1,5 +1,5 @@
-import { GroupTree, ListRow, SPACE, StatusBadge, type TreeGroup } from "@geosynk/vsw-ui";
-import { Box, Stack } from "@mui/material";
+import { COLOR, GroupTree, ListRow, SPACE, StatusBadge, type TreeGroup } from "@geosynk/vsw-ui";
+import { Box, Divider, Stack } from "@mui/material";
 import * as React from "react";
 
 import { useAutoExpandTreePaths } from "../../../hooks/useAutoExpandTreePaths";
@@ -7,12 +7,13 @@ import { usePersistedTreeExpansion } from "../../../hooks/usePersistedTreeExpans
 
 import { formatUserFullName } from "../../../services/myFilesGroupUsersService";
 import type { ActiveLayerMapState, LayerNode, MainGroupNode, SubGroupNode } from "../../../types/addLayer";
-import type { MyFileShareScope } from "../../../types/myFiles";
+import type { MyFileSharePermissions, MyFileShareScope } from "../../../types/myFiles";
 import type { LayerSettingsPatch } from "../../../types/upload";
 import { isNodeActiveOnMap, isNodeHiddenOnMap } from "../../../utils/addLayerActiveState";
 import { AddLayerGroupActions } from "./AddLayerGroupActions";
 import { resolveGroupIcon } from "./AddLayerGroupIcon";
 import { AddLayerLeafActions } from "./AddLayerLeafActions";
+import { findEditableMyFileGroup, MyFileGroupEditDialog, type EditableMyFileGroup } from "./myFiles/MyFileGroupEditDialog";
 import { renderCompactFileFormatIcon } from "./upload/FileTypeIcon";
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
     activeState: ActiveLayerMapState;
     selectedNodes: Map<string, LayerNode>;
     onSelectLayer: (node: LayerNode) => void;
+    onAddLayer?: (node: LayerNode) => void;
     onToggleSelectBatch: (nodes: LayerNode[]) => void;
     onZoomLayer: (node: LayerNode) => void;
     onToggleLayerVisibility: (node: LayerNode) => void;
@@ -29,8 +31,12 @@ interface Props {
     onRemoveBatch: (nodes: LayerNode[]) => void;
     onOpenSymbology?: (node: LayerNode) => Promise<boolean>;
     onUpdateLayerSettings?: (node: LayerNode, patch: LayerSettingsPatch) => void;
-    onUpdateMyFileShare?: (recordId: string, scope: MyFileShareScope, sharedWith: string[]) => Promise<void>;
+    dirtyStyleNodeIds?: Set<string>;
+    onSaveLayerStyle?: (node: LayerNode) => Promise<void>;
+    onUpdateMyFileShare?: (recordId: string, scope: MyFileShareScope, sharedWith: string[], permissions?: MyFileSharePermissions) => Promise<void>;
     onDeleteMyFile?: (recordId: string) => Promise<void>;
+    onRenameMyFileLayer?: (node: LayerNode, nextTitle: string) => Promise<void>;
+    onEditMyFileGroup?: (target: EditableMyFileGroup, nextName: string, nextIconKey?: string) => Promise<void>;
     savingSessionIds?: Set<string>;
     onSaveSessionUploads?: (sessionIds: string[]) => Promise<void>;
     newlyAddedIds?: Set<string>;
@@ -51,9 +57,10 @@ const collectGroupLayers = (group: MainGroupNode): LayerNode[] => [
 ];
 
 export function AddLayerCatalogTree({
-    catalog, autoExpandAll, activeState, selectedNodes, onSelectLayer,
+    catalog, autoExpandAll, activeState, selectedNodes, onSelectLayer, onAddLayer,
     onToggleSelectBatch, onZoomLayer, onToggleLayerVisibility, onToggleBatchVisibility,
-    onRemoveLayer, onRemoveBatch, onOpenSymbology, onUpdateLayerSettings, onUpdateMyFileShare, onDeleteMyFile,
+    onRemoveLayer, onRemoveBatch, onOpenSymbology, onUpdateLayerSettings, dirtyStyleNodeIds, onSaveLayerStyle, onUpdateMyFileShare, onDeleteMyFile,
+    onRenameMyFileLayer, onEditMyFileGroup,
     savingSessionIds, onSaveSessionUploads, newlyAddedIds, onClearHighlight,
     reorderMode = false, onMoveMainGroup, onMoveSubGroup, onMoveLayer,
 }: Props): React.ReactElement {
@@ -132,79 +139,105 @@ export function AddLayerCatalogTree({
         [buildNodeActions, layerParentMeta, onMoveSubGroup]
     );
 
-    const treeGroups = React.useMemo<TreeGroup<LayerNode>[]>(
-        () => catalog.map((group, gIdx) => ({
-            id: group.key,
-            label: group.title,
-            icon: resolveGroupIcon(group.title, 0, group.iconKey),
-            count: group.count,
-            actions: buildNodeActions(
-                group.title, collectGroupLayers(group), group.webMapId === "local-upload" || group.title === "Uploaded Files",
-                gIdx > 0, gIdx < catalog.length - 1, onMoveMainGroup ? dir => onMoveMainGroup(group.key, dir) : undefined
-            ),
-            groups: group.subGroups.map((sub, sIdx) => buildSubTreeGroup(sub, group.key, sIdx, group.subGroups.length)),
-            items: group.directLayers,
-        })),
-        [buildNodeActions, buildSubTreeGroup, catalog, onMoveMainGroup]
-    );
+    const { myFilesTreeGroups, standardTreeGroups } = React.useMemo(() => {
+        const myFilesList: TreeGroup<LayerNode>[] = [];
+        const standardList: TreeGroup<LayerNode>[] = [];
+        catalog.forEach((group, gIdx) => {
+            const tg: TreeGroup<LayerNode> = {
+                id: group.key,
+                label: group.title,
+                icon: resolveGroupIcon(group.title, 0, group.iconKey),
+                count: group.count,
+                actions: buildNodeActions(
+                    group.title, collectGroupLayers(group), group.webMapId === "local-upload" || group.title === "Uploaded Files",
+                    gIdx > 0, gIdx < catalog.length - 1, onMoveMainGroup ? dir => onMoveMainGroup(group.key, dir) : undefined
+                ),
+                groups: group.subGroups.map((sub, sIdx) => buildSubTreeGroup(sub, group.key, sIdx, group.subGroups.length)),
+                items: group.directLayers,
+            };
+            if (group.webMapId === "my-files") myFilesList.push(tg);
+            else standardList.push(tg);
+        });
+        return { myFilesTreeGroups: myFilesList, standardTreeGroups: standardList };
+    }, [buildNodeActions, buildSubTreeGroup, catalog, onMoveMainGroup]);
 
     const treeContainerRef = React.useRef<HTMLDivElement>(null);
+    const [editingLayerId, setEditingLayerId] = React.useState<string | null>(null);
+    const [editingGroup, setEditingGroup] = React.useState<EditableMyFileGroup | null>(null);
     usePersistedTreeExpansion(treeContainerRef, catalog, autoExpandAll);
     useAutoExpandTreePaths(treeContainerRef, catalog, newlyAddedIds);
     const treeKey = autoExpandAll ? "open" : "closed";
+
+    const handleMyFilesGroupDoubleClick = React.useCallback((e: React.MouseEvent<HTMLElement>) => {
+        if (!onEditMyFileGroup) return;
+        const header = (e.target as HTMLElement | null)?.closest(".vsui-tree-header[data-branched='true']");
+        const label = header?.querySelector(".vsui-tree-label")?.textContent?.trim();
+        const found = label ? findEditableMyFileGroup(catalog, label) : null;
+        if (found) { e.stopPropagation(); setEditingGroup(found); }
+    }, [catalog, onEditMyFileGroup]);
+
+    const renderLeafRow = React.useCallback((node: LayerNode) => {
+        const isSelected = selectedNodes.has(node.id);
+        const isOnMap = isNodeActiveOnMap(node, activeState);
+        const isHiddenOnMap = isNodeHiddenOnMap(node, activeState);
+        const isNewlyAdded = Boolean(newlyAddedIds?.has(node.id));
+        const canRename = Boolean(onRenameMyFileLayer && node.myFileId && node.isOwner !== false);
+        const moveMeta = layerParentMeta.get(node.id);
+        return (
+            <ListRow
+                size="sm" title={node.title} icon={node.fileFormat ? renderCompactFileFormatIcon(node.fileFormat) : undefined}
+                selected={isOnMap || (isSelected && !isOnMap) || isNewlyAdded}
+                editing={canRename && editingLayerId === node.id}
+                onClick={isOnMap && !isNewlyAdded ? undefined : () => { onClearHighlight?.(); if (!isOnMap) onSelectLayer(node); }}
+                onDoubleClick={canRename ? e => { e.stopPropagation(); setEditingLayerId(node.id); } : undefined}
+                onRename={canRename ? next => { if (next.trim()) void onRenameMyFileLayer?.(node, next.trim()); } : undefined}
+                onEditEnd={canRename ? () => setEditingLayerId(null) : undefined}
+                badges={node.mainGroup === "Shared With Me" && node.owner && !node.canShare ? <StatusBadge label={formatUserFullName(node.owner)} tone="neutral" size="sm" /> : undefined}
+                actions={
+                    <AddLayerLeafActions
+                        node={node} isSelected={isSelected} isOnMap={isOnMap} isHiddenOnMap={isHiddenOnMap}
+                        reorderMode={reorderMode} canMoveUp={Boolean(moveMeta?.canMoveUp)} canMoveDown={Boolean(moveMeta?.canMoveDown)}
+                        onMove={moveMeta && onMoveLayer ? dir => onMoveLayer(moveMeta.parentKey, node.id, dir) : undefined}
+                        savingSessionIds={savingSessionIds} onSaveSessionUploads={onSaveSessionUploads}
+                        onUpdateMyFileShare={onUpdateMyFileShare} onDeleteMyFile={onDeleteMyFile}
+                        onOpenSymbology={onOpenSymbology} onUpdateLayerSettings={onUpdateLayerSettings}
+                        isStyleDirty={Boolean(dirtyStyleNodeIds?.has(node.id))} onSaveLayerStyle={onSaveLayerStyle}
+                        onAddLayer={onAddLayer} onZoomLayer={onZoomLayer} onToggleLayerVisibility={onToggleLayerVisibility} onRemoveLayer={onRemoveLayer}
+                    />
+                }
+            />
+        );
+    }, [activeState, dirtyStyleNodeIds, editingLayerId, layerParentMeta, newlyAddedIds, onAddLayer, onClearHighlight, onDeleteMyFile, onMoveLayer, onOpenSymbology, onRemoveLayer, onRenameMyFileLayer, onSaveLayerStyle, onSaveSessionUploads, onSelectLayer, onToggleLayerVisibility, onUpdateLayerSettings, onUpdateMyFileShare, onZoomLayer, reorderMode, savingSessionIds, selectedNodes]);
 
     return (
         <Box
             ref={treeContainerRef}
             sx={{
-                "& .vsui-tree-header > .MuiStack-root": { paddingRight: 0 },
-                "& .vsui-tree-end": { paddingLeft: 0, gap: 0.5 },
-                "& .vsui-tree-count": { minWidth: "auto", paddingLeft: 0.5 },
+                "& .vsui-tree-header > .MuiStack-root": { paddingRight: 0 }, "& .vsui-tree-end": { paddingLeft: 0, gap: 0.5 }, "& .vsui-tree-count": { minWidth: "auto", paddingLeft: 0.5 },
+                "& .vsui-tree-header .MuiIconButton-root.vsui-size-sm, & .vsui-list-row .MuiIconButton-root.vsui-size-sm": { width: 22, height: 22, p: 0, "& svg": { width: 14, height: 14 } },
+                "& .vsui-tree-header .MuiButton-root.vsui-size-sm": { minWidth: 0, height: 22, px: 0.5, py: 0, gap: 0.5, display: "inline-flex", alignItems: "center", "& .MuiButton-startIcon": { m: 0, display: "inline-flex", alignItems: "center" }, "& svg": { width: 14, height: 14 } },
+                "& .addlayer-myfiles-section .vsui-tree-category .vsui-tree-header[data-top='true']": {
+                    // vertigis-rule-disable NO_COSMETIC_SX -- user-requested distinct tinted highlight for My Files and Shared With Me main group headers
+                    backgroundColor: `color-mix(in srgb, ${COLOR.status.info.solid} 16%, ${COLOR.surface.primary})`, border: `1px solid ${COLOR.status.info.border}`,
+                    // vertigis-rule-disable NO_COSMETIC_SX -- distinct hover tint for My Files and Shared With Me headers
+                    "&:hover": { backgroundColor: `color-mix(in srgb, ${COLOR.status.info.solid} 24%, ${COLOR.surface.primary})` },
+                },
             }}
         >
-            <GroupTree<LayerNode>
-                key={treeKey} variant="category" label="AddLayer catalog tree view"
-                defaultOpen={autoExpandAll ? "all" : "none"}
-                groups={treeGroups} itemKey={item => item.id}
-            renderItem={node => {
-                const isSelected = selectedNodes.has(node.id);
-                const isOnMap = isNodeActiveOnMap(node, activeState);
-                const isHiddenOnMap = isNodeHiddenOnMap(node, activeState);
-                const isNewlyAdded = Boolean(newlyAddedIds?.has(node.id));
-                const effectiveSelected = isSelected && !isOnMap;
-                const moveMeta = layerParentMeta.get(node.id);
-
-                return (
-                    <ListRow
-                        size="sm" title={node.title} icon={node.fileFormat ? renderCompactFileFormatIcon(node.fileFormat) : undefined}
-                        selected={isOnMap || effectiveSelected || isNewlyAdded}
-                        onClick={isOnMap && !isNewlyAdded ? undefined : () => { onClearHighlight?.(); if (!isOnMap) onSelectLayer(node); }}
-                        badges={
-                            node.mainGroup === "Shared With Me" && node.owner && !node.canShare ? (
-                                <Stack direction="row" spacing={SPACE.xs} alignItems="center">
-                                    <StatusBadge label={formatUserFullName(node.owner)} tone="neutral" size="sm" />
-                                </Stack>
-                            ) : undefined
-                        }
-                        actions={
-                            <AddLayerLeafActions
-                                node={node} isSelected={isSelected} isOnMap={isOnMap}
-                                isHiddenOnMap={isHiddenOnMap}
-                                reorderMode={reorderMode}
-                                canMoveUp={Boolean(moveMeta?.canMoveUp)}
-                                canMoveDown={Boolean(moveMeta?.canMoveDown)}
-                                onMove={moveMeta && onMoveLayer ? dir => onMoveLayer(moveMeta.parentKey, node.id, dir) : undefined}
-                                savingSessionIds={savingSessionIds} onSaveSessionUploads={onSaveSessionUploads}
-                                onUpdateMyFileShare={onUpdateMyFileShare} onDeleteMyFile={onDeleteMyFile}
-                                onOpenSymbology={onOpenSymbology}
-                                onUpdateLayerSettings={onUpdateLayerSettings} onZoomLayer={onZoomLayer}
-                                onToggleLayerVisibility={onToggleLayerVisibility} onRemoveLayer={onRemoveLayer}
-                            />
-                        }
-                    />
-                );
-            }}
-            />
+            <Stack spacing={SPACE.xs}>
+                {myFilesTreeGroups.length > 0 && (
+                    <>
+                        <Box className="addlayer-myfiles-section" onDoubleClick={handleMyFilesGroupDoubleClick}>
+                            <GroupTree<LayerNode> key={`mf-${treeKey}`} variant="category" label="My Files and Shared layers" defaultOpen={autoExpandAll ? "all" : "none"} groups={myFilesTreeGroups} itemKey={item => item.id} renderItem={renderLeafRow} />
+                        </Box>
+                        {standardTreeGroups.length > 0 && <Divider />}
+                    </>
+                )}
+                {standardTreeGroups.length > 0 && (
+                    <GroupTree<LayerNode> key={treeKey} variant="category" label="AddLayer catalog tree view" defaultOpen={autoExpandAll ? "all" : "none"} groups={standardTreeGroups} itemKey={item => item.id} renderItem={renderLeafRow} />
+                )}
+            </Stack>
+            {onEditMyFileGroup && <MyFileGroupEditDialog target={editingGroup} onClose={() => setEditingGroup(null)} onSave={onEditMyFileGroup} />}
         </Box>
     );
 }

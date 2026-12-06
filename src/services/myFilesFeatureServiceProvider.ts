@@ -13,6 +13,10 @@ import {
     pendingEnterpriseSaves, removeMyFileFromMemory, resolveMyFilesTableUrl, upsertMyFileInMemory,
 } from "./myFilesEndpointService";
 import { localJsonMyFilesProvider, readLibraryDocument } from "./myFilesLocalJsonProvider";
+import {
+    clearMemoryStyleAttachment, extractSettingsJson, fetchStyleAttachmentById, getCachedStyleAttachment,
+    saveRemoteStyleAttachment, STYLE_ATTACHMENT_NAME, type StoredStyleBundle,
+} from "./myFilesStyleAttachmentService";
 
 export {
     configureMyFilesService,
@@ -52,26 +56,6 @@ async function fetchJsonWithToken<T>(run: (token: string, tableUrl: string) => P
     return json;
 }
 
-function extractSettingsJson(payload: MyFileRecord["payload"]): string {
-    const obj = payload.kind === "cad-cached"
-        ? { symbology: payload.symbology, labelConfig: payload.labelConfig }
-        : payload.kind === "raw-file"
-          ? { selectedSubNames: payload.selectedSubNames, itemConfigs: payload.itemConfigs, tabularConfig: payload.tabularConfig }
-          : { selectedSubNames: payload.selectedSubNames, itemConfigs: payload.itemConfigs, tabularConfig: payload.tabularConfig, symbology: payload.symbology, labelConfig: payload.labelConfig };
-    const text = JSON.stringify(obj);
-    if (text.length <= 3900) return text;
-    if ("selectedSubNames" in obj && obj.selectedSubNames) {
-        const slimConfigs: Record<string, any> = {};
-        for (const name of obj.selectedSubNames) {
-            const c = obj.itemConfigs?.[name];
-            if (c) slimConfigs[name] = { name: c.name, geometryType: c.geometryType, selectedCrs: c.selectedCrs, symbology: c.symbology, shareScope: c.shareScope, sharedWith: c.sharedWith };
-        }
-        const slimText = JSON.stringify({ selectedSubNames: obj.selectedSubNames, itemConfigs: slimConfigs });
-        return slimText.length <= 3900 ? slimText : JSON.stringify({ selectedSubNames: obj.selectedSubNames });
-    }
-    return "{}";
-}
-
 function featureToRecord(feat: { attributes?: Record<string, any> }): MyFileRecord {
     const a = feat.attributes || {};
     let cfg: Record<string, any> = {};
@@ -85,11 +69,12 @@ function featureToRecord(feat: { attributes?: Record<string, any> }): MyFileReco
         category: String(a.category || "Uploaded Files"), categoryIcon: String(a.category_icon || "upload"),
         crs: (a.crs_code || "EPSG:28355") as SupportedCrs, owner: String(a.owner_user || ""),
         shareScope: (a.share_scope || "private") as MyFileShareScope, sharedWith: decodeSharedWith(a.shared_with),
+        allowReshare: Boolean(cfg.allowReshare), allowDelete: Boolean(cfg.allowDelete),
         createdAt: String(a.created_at || new Date().toISOString()), updatedAt: String(a.updated_at || new Date().toISOString()),
         payload: {
             kind: "remote-attachment", objectId: oid, subKind: a.payload_kind === "cad-cached" ? "cad-cached" : "raw-file",
             selectedSubNames: cfg.selectedSubNames, itemConfigs: cfg.itemConfigs,
-            tabularConfig: cfg.tabularConfig, symbology: cfg.symbology, labelConfig: cfg.labelConfig,
+            tabularConfig: cfg.tabularConfig, symbology: cfg.symbology, savedStyle: cfg.savedStyle, styleAttachment: Boolean(cfg.styleAttachment), labelConfig: cfg.labelConfig,
         },
     };
 }
@@ -122,21 +107,32 @@ async function findObjectIdByRecordId(recordId: string): Promise<number | null> 
     return null;
 }
 
-export async function downloadRemoteMyFileAttachment(objectId: number): Promise<Blob> {
+export async function downloadRemoteMyFileAttachment(objectId: number): Promise<{ blob: Blob; styleBundle: StoredStyleBundle | null }> {
     const cachedBlob = memoryAttachmentBlobs.get(objectId);
-    if (cachedBlob) return cachedBlob;
+    const cachedStyle = getCachedStyleAttachment(objectId);
+    if (cachedBlob && cachedStyle.hit) return { blob: cachedBlob, styleBundle: cachedStyle.bundle };
     const tableUrl = await resolveMyFilesTableUrl();
-    const infoRes = await fetchJsonWithToken<{ attachmentInfos?: { id: number }[] }>((token, url) =>
+    const infoRes = await fetchJsonWithToken<{ attachmentInfos?: { id: number; name?: string }[] }>((token, url) =>
         fetch(`${url}/${objectId}/attachments?f=json&token=${encodeURIComponent(token)}`)
     );
-    const attId = infoRes.attachmentInfos?.[0]?.id;
-    if (attId === undefined) throw new Error(`Missing stored file attachment for record ${objectId}.`);
+    const infos = infoRes.attachmentInfos || [];
+    const attId = infos.find(a => a.name !== STYLE_ATTACHMENT_NAME)?.id;
+    const styleAttId = infos.find(a => a.name === STYLE_ATTACHMENT_NAME)?.id;
+    if (!cachedBlob && attId === undefined) throw new Error(`Missing stored file attachment for record ${objectId}.`);
     const token = await getPowerAutomateToken();
-    const fileRes = await fetch(`${tableUrl}/${objectId}/attachments/${attId}?token=${encodeURIComponent(token)}`);
-    if (!fileRes.ok) throw new Error(`Failed to download saved file (HTTP ${fileRes.status}).`);
-    const blob = await fileRes.blob();
-    memoryAttachmentBlobs.set(objectId, blob);
-    return blob;
+    const blobPromise = cachedBlob
+        ? Promise.resolve(cachedBlob)
+        : fetch(`${tableUrl}/${objectId}/attachments/${attId}?token=${encodeURIComponent(token)}`).then(async res => {
+              if (!res.ok) throw new Error(`Failed to download saved file (HTTP ${res.status}).`);
+              const b = await res.blob();
+              memoryAttachmentBlobs.set(objectId, b);
+              return b;
+          });
+    const stylePromise = cachedStyle.hit
+        ? Promise.resolve(cachedStyle.bundle)
+        : fetchStyleAttachmentById(objectId, styleAttId, tableUrl, token);
+    const [blob, styleBundle] = await Promise.all([blobPromise, stylePromise]);
+    return { blob, styleBundle };
 }
 
 export const featureServiceMyFilesProvider: MyFilesStorageProvider = {
@@ -176,18 +172,21 @@ export const featureServiceMyFilesProvider: MyFilesStorageProvider = {
         upsertMyFileInMemory(record);
         const inflight = pendingEnterpriseSaves.get(record.id);
         if (inflight) await inflight.catch(() => {});
-        const settingsJson = extractSettingsJson(record.payload);
+        const { settingsJson, overflowStyles } = extractSettingsJson(record);
         const existingOid = record.payload.kind === "remote-attachment"
             ? record.payload.objectId
             : memoryObjectIdByRecordId.get(record.id) ?? (record.id.startsWith("mf_") ? null : await findObjectIdByRecordId(record.id));
         if (typeof existingOid === "number") {
-            await fetchJsonWithToken((token, tableUrl) => {
+            if (overflowStyles) await saveRemoteStyleAttachment(existingOid, overflowStyles);
+            const updRes = await fetchJsonWithToken<{ updateResults?: { success: boolean; error?: { description?: string } }[] }>((token, tableUrl) => {
                 const params = new URLSearchParams({
                     f: "json", token,
-                    features: JSON.stringify([{ attributes: { objectid: existingOid, share_scope: record.shareScope, shared_with: encodeSharedWith(record.sharedWith), settings_json: settingsJson, updated_at: record.updatedAt } }]),
+                    features: JSON.stringify([{ attributes: { objectid: existingOid, layer_name: record.layerName, category: record.category, category_icon: record.categoryIcon, share_scope: record.shareScope, shared_with: encodeSharedWith(record.sharedWith), settings_json: settingsJson, updated_at: record.updatedAt } }]),
                 });
                 return fetch(`${tableUrl}/updateFeatures`, { method: "POST", body: params });
             });
+            const updFirst = updRes.updateResults?.[0];
+            if (updFirst && !updFirst.success) throw new Error(updFirst.error?.description || "Failed to update My Files record in Feature Service.");
             return;
         }
         const attrs = {
@@ -211,6 +210,7 @@ export const featureServiceMyFilesProvider: MyFilesStorageProvider = {
             form.append("f", "json"); form.append("token", token); form.append("attachment", blob, attachmentName);
             return fetch(`${tableUrl}/${first.objectId}/addAttachment`, { method: "POST", body: form });
         });
+        if (overflowStyles) await saveRemoteStyleAttachment(first.objectId, overflowStyles);
     },
 
     async updateSharing(recordId: string, shareScope: MyFileShareScope, sharedWith: string[]): Promise<MyFileRecord | null> {
@@ -236,6 +236,7 @@ export const featureServiceMyFilesProvider: MyFilesStorageProvider = {
         if (oid === null) return;
         memoryObjectIdByRecordId.delete(recordId);
         memoryAttachmentBlobs.delete(oid);
+        clearMemoryStyleAttachment(oid);
         await fetchJsonWithToken((token, tableUrl) => {
             const params = new URLSearchParams({ f: "json", token, objectIds: String(oid) });
             return fetch(`${tableUrl}/deleteFeatures`, { method: "POST", body: params });

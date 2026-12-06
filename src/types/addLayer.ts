@@ -59,7 +59,11 @@ export interface LayerNode {
     owner?: string;
     shareScope?: MyFileShareScope;
     sharedWith?: string[];
+    isOwner?: boolean;
     canShare?: boolean;
+    canDelete?: boolean;
+    allowReshare?: boolean;
+    allowDelete?: boolean;
 }
 
 export interface ActiveLayerMapState {

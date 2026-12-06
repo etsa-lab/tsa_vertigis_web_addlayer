@@ -189,13 +189,17 @@ export async function addUploadedLayersToMap(
     layers: any[],
     targetCategory: string,
     categoryIcon?: string,
-    nodeIds?: string[]
+    nodeIds?: string[],
+    subGroupName?: string
 ): Promise<LayerNode[]> {
     const map = getEsriMap(mapModel);
     if (!map) throw new Error("Map view is not available.");
 
     const mainGroup = findOrCreateGroupLayer(map, targetCategory || "Uploaded Files");
     mainGroup.visible = true;
+    const cleanSubGroup = subGroupName?.trim() || undefined;
+    const targetParent = cleanSubGroup ? findOrCreateGroupLayer(mainGroup, cleanSubGroup) : mainGroup;
+    targetParent.visible = true;
 
     const createdNodes: LayerNode[] = [];
     let combinedExtent: Extent | null = null;
@@ -204,8 +208,8 @@ export async function addUploadedLayersToMap(
         const assignedId = nodeIds?.[idx] || `upload_${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${layer.title}`;
         (layer as any).__addLayerNodeId = assignedId;
         (layer as any).__addLayerManaged = true;
-        if (typeof mainGroup.add === "function") mainGroup.add(layer);
-        else if (mainGroup.layers?.add) mainGroup.layers.add(layer);
+        if (typeof targetParent.add === "function") targetParent.add(layer);
+        else if (targetParent.layers?.add) targetParent.layers.add(layer);
 
         const meta = (layer as any).__layerMeta || {};
         const isMedia = layer.type === "media";
@@ -214,6 +218,7 @@ export async function addUploadedLayersToMap(
             id: assignedId,
             title: layer.title,
             mainGroup: targetCategory || "Uploaded Files",
+            subGroup: cleanSubGroup,
             webMapId: "local-upload",
             layerType: isMedia ? "MediaLayer" : isCadComposite ? "GroupLayer" : "FeatureLayer",
             iconKey: categoryIcon,

@@ -1,6 +1,6 @@
-import { Button, Dialog, IconButton, PanelBanner, SPACE, SPACE_ROLE } from "@geosynk/vsw-ui";
-import { Stack, Typography } from "@mui/material";
-import { Trash2 } from "lucide-react";
+import { Button, COLOR, Dialog, IconButton, PanelBanner, SPACE, SPACE_ROLE } from "@geosynk/vsw-ui";
+import { Box, Stack, Typography } from "@mui/material";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import type { LayerNode } from "../../../../types/addLayer";
@@ -26,7 +26,7 @@ export function MyFileDeleteControl({
     const isBatch = Boolean(recordIds && recordIds.length > 0 && groupTitle);
     const targets: string[] = isBatch
         ? recordIds!
-        : node?.myFileId && (node.canShare || node.isUnsavedUpload)
+        : node?.myFileId && (node.canDelete ?? (node.isOwner || node.isUnsavedUpload))
           ? [node.myFileSubName ? `${node.myFileId}::${node.myFileSubName}` : node.myFileId]
           : [];
 
@@ -98,20 +98,36 @@ export function MyFileDeleteControl({
                 }
             >
                 <Stack spacing={SPACE_ROLE.sectionGap}>
-                    <PanelBanner
-                        title={isBatch ? `Delete "${displayTitle}"?` : "Delete from My Files?"}
-                        icon={<Trash2 />}
-                        actions={
-                            <IconButton
-                                icon="close"
-                                label="Close"
-                                onClick={() => {
-                                    if (!deleting) setConfirmOpen(false);
-                                }}
-                                disabled={deleting}
-                            />
-                        }
-                    />
+                    <Box
+                        sx={{
+                            "& .addlayer-danger-banner": {
+                                // vertigis-rule-disable NO_COSMETIC_SX -- user-requested red danger header for delete confirmation dialog
+                                backgroundColor: COLOR.status.error.solid,
+                                // vertigis-rule-disable NO_COSMETIC_SX -- white foreground on red danger header
+                                color: COLOR.status.error.onSolid,
+                            },
+                            "& .addlayer-danger-banner .MuiTypography-root, & .addlayer-danger-banner .MuiIconButton-root, & .addlayer-danger-banner svg": {
+                                // vertigis-rule-disable NO_COSMETIC_SX -- white text and icons inside red danger header
+                                color: COLOR.status.error.onSolid,
+                            },
+                        }}
+                    >
+                        <PanelBanner
+                            className="addlayer-danger-banner"
+                            title={isBatch ? `Delete "${displayTitle}"?` : "Delete from My Files?"}
+                            icon={<AlertTriangle />}
+                            actions={
+                                <IconButton
+                                    icon="close"
+                                    label="Close"
+                                    onClick={() => {
+                                        if (!deleting) setConfirmOpen(false);
+                                    }}
+                                    disabled={deleting}
+                                />
+                            }
+                        />
+                    </Box>
                     <Stack spacing={SPACE.sm}>
                         <Typography variant="body2">
                             {isBatch ? (

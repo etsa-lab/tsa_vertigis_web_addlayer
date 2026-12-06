@@ -39,6 +39,10 @@ export function UploadLayerList({
     }, [indexedItems, filterText]);
 
     const selectedCount = items.filter(i => i.selected).length;
+    const selectedConflicts = React.useMemo(
+        () => items.filter(i => i.selected && existingLayerMatches?.has(i.name.trim().toLowerCase())),
+        [existingLayerMatches, items]
+    );
 
     return (
         <Paper variant="outlined">
@@ -98,6 +102,14 @@ export function UploadLayerList({
                 {selectedCount === 0 && (
                     <InlineMessage tone="warning">
                         <Typography variant="caption">Select at least one layer to upload.</Typography>
+                    </InlineMessage>
+                )}
+
+                {selectedConflicts.length > 0 && (
+                    <InlineMessage tone="warning">
+                        <Typography variant="caption">
+                            {`${selectedConflicts.map(c => `"${c.name}"`).join(", ")} already ${selectedConflicts.length === 1 ? "exists" : "exist"} in My Files. Click a layer name to rename now, or click Upload to choose Overwrite or Rename.`}
+                        </Typography>
                     </InlineMessage>
                 )}
             </Stack>

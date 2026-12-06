@@ -128,12 +128,12 @@ export function AddLayerSearchToolbar({
                 divided={false}
                 end={
                     onOpenUpload ? (
-                        <IconButton size="md" variant="outlined" icon="upload" label="Upload" onClick={onOpenUpload} />
+                        <IconButton size="sm" variant="outlined" icon="upload" label="Upload" onClick={onOpenUpload} />
                     ) : undefined
                 }
             >
                 <SearchField
-                    size="md"
+                    size="sm"
                     value={searchQuery}
                     onChange={onSearchChange}
                     placeholder="Search by layer, group, owner..."
@@ -155,14 +155,14 @@ export function AddLayerSearchToolbar({
                 <Box
                     component="span"
                     className="vsui-status-badge vsui-tone-info"
-                    sx={{ height: CONTROL_HEIGHT.md, px: SPACE.md }}
+                    sx={{ height: CONTROL_HEIGHT.sm, px: SPACE.md }}
                 >
                     {layerCountLabel}
                 </Box>
                 <Stack direction="row" spacing={SPACE.sm} alignItems="center" sx={{ flexShrink: 0 }}>
                     {onToggleMyFiles && (
                         <IconButton
-                            size="md" variant="outlined" icon={<Users />}
+                            size="sm" variant="outlined" icon={<Users size={16} />}
                             selected={myFilesVisible} badge={myFilesCount > 0 ? myFilesCount : undefined}
                             label={myFilesVisible ? "Hide My Files in list" : "Show My Files & Shared Layers"}
                             onClick={onToggleMyFiles}
@@ -170,14 +170,14 @@ export function AddLayerSearchToolbar({
                     )}
                     {onToggleReorderMode && (
                         <IconButton
-                            size="md" variant="outlined" icon="sort" selected={reorderMode}
+                            size="sm" variant="outlined" icon="sort" selected={reorderMode}
                             label={reorderMode ? "Done reordering groups & layers" : "Reorder groups & layers"}
                             onClick={onToggleReorderMode}
                         />
                     )}
                     {onRefreshCatalog && (
                         <IconButton
-                            size="md" variant="outlined" icon="refresh" disabled={isRefreshing}
+                            size="sm" variant="outlined" icon="refresh" disabled={isRefreshing}
                             label="Refresh WebMap catalog" onClick={onRefreshCatalog}
                         />
                     )}
@@ -224,6 +224,7 @@ export function AddLayerSearchToolbar({
                                 >
                                     <Button
                                         size="sm" variant="secondary"
+                                        className={!allActiveHidden ? "addlayer-eye-visible" : undefined}
                                         icon={<Icon name={allActiveHidden ? "hide" : "show"} size="sm" />}
                                         onClick={onToggleAllActiveVisibility}
                                     >

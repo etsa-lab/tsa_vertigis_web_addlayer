@@ -8,17 +8,33 @@ import type { LayerLabelConfig, LayerSymbology, ParsedUploadData, SupportedCrs, 
 
 export type MyFileShareScope = "private" | "colleagues" | "project";
 
+export interface MyFileSharePermissions {
+    allowReshare?: boolean;
+    allowDelete?: boolean;
+}
+
+export interface SavedLayerStyle {
+    rendererJson?: Record<string, any>;
+    opacity?: number;
+    labelsVisible?: boolean;
+    labelingInfoJson?: Record<string, any>[];
+}
+
 export interface MyFileSubItemConfig {
     name: string;
+    displayName?: string;
     geometryType?: UploadGeometryType;
     availableFields?: string[];
     selectedCrs?: SupportedCrs;
     symbology?: LayerSymbology;
+    savedStyle?: SavedLayerStyle;
     displayField?: string;
     identifyTitle?: string;
     labelConfig?: LayerLabelConfig;
     shareScope?: MyFileShareScope;
     sharedWith?: string[];
+    allowReshare?: boolean;
+    allowDelete?: boolean;
 }
 
 export interface MyFileTabularMapping {
@@ -39,11 +55,13 @@ export type MyFilePayload =
           selectedSubNames?: string[];
           itemConfigs?: Record<string, MyFileSubItemConfig>;
           tabularConfig?: MyFileTabularMapping;
+          savedStyle?: SavedLayerStyle;
       }
     | {
           kind: "cad-cached";
           gpResults: CadGpResults;
           symbology?: LayerSymbology;
+          savedStyle?: SavedLayerStyle;
           labelConfig?: LayerLabelConfig;
       }
     | {
@@ -54,6 +72,8 @@ export type MyFilePayload =
           itemConfigs?: Record<string, MyFileSubItemConfig>;
           tabularConfig?: MyFileTabularMapping;
           symbology?: LayerSymbology;
+          savedStyle?: SavedLayerStyle;
+          styleAttachment?: boolean;
           labelConfig?: LayerLabelConfig;
       };
 
@@ -69,6 +89,8 @@ export interface MyFileRecord {
     owner: string;
     shareScope: MyFileShareScope;
     sharedWith: string[];
+    allowReshare?: boolean;
+    allowDelete?: boolean;
     createdAt: string;
     updatedAt: string;
     payload: MyFilePayload;

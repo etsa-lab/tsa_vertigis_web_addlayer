@@ -1,5 +1,6 @@
-import { Checkbox, Select, SPACE, StatusBadge, TextField } from "@geosynk/vsw-ui";
+import { Checkbox, COLOR, RADIUS_ROLE, Select, SPACE, TextField } from "@geosynk/vsw-ui";
 import { Box, Stack, Tooltip, Typography } from "@mui/material";
+import { AlertTriangle, Globe } from "lucide-react";
 import * as React from "react";
 
 import type { ExistingFileSummary } from "../../../../types/myFiles";
@@ -94,11 +95,25 @@ export function UploadLayerListItem({
     const rowActions = (
         <Stack direction="row" spacing={SPACE.sm} alignItems="center">
             {hasDetectedCrs ? (
-                <StatusBadge
-                    size="sm"
-                    tone="success"
-                    label={formatCompactPrjLabel(item.detectedPrjName, item.detectedCrs)}
-                />
+                <Box
+                    className="vsui-status-badge vsui-tone-success addlayer-crs-badge"
+                    sx={{
+                        width: 112,
+                        height: 22,
+                        px: SPACE.xs,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 0.5,
+                        // vertigis-rule-disable NO_COSMETIC_SX -- user-requested control border radius matching search bar on CRS badges
+                        borderRadius: RADIUS_ROLE.control,
+                    }}
+                >
+                    <Globe size={12} aria-hidden="true" />
+                    <Typography variant="micro" component="span" noWrap>
+                        {formatCompactPrjLabel(item.detectedPrjName, item.detectedCrs)}
+                    </Typography>
+                </Box>
             ) : (
                 <Box onClick={e => e.stopPropagation()} sx={{ width: 136 }}>
                     <Select<SupportedCrs>
@@ -167,11 +182,21 @@ export function UploadLayerListItem({
                                 </Typography>
                                 {existingMatch && (
                                     <Tooltip
-                                        title={`Already exists in "${existingMatch.category}" — click layer name to rename`}
+                                        title={`Already exists in "${existingMatch.category}" — click layer name to rename now, or choose Overwrite / Rename when uploading`}
                                         placement="top"
                                     >
-                                        <Box component="span" sx={{ flexShrink: 0, display: "inline-flex" }}>
-                                            <StatusBadge size="sm" tone="warning" label="Exists" />
+                                        <Box
+                                            component="span"
+                                            aria-label={`Layer already exists in ${existingMatch.category}`}
+                                            sx={{
+                                                flexShrink: 0,
+                                                display: "inline-flex",
+                                                alignItems: "center",
+                                                // vertigis-rule-disable NO_COSMETIC_SX -- user-requested warning icon color for existing layer
+                                                color: COLOR.status.warning.text,
+                                            }}
+                                        >
+                                            <AlertTriangle size={14} aria-hidden="true" />
                                         </Box>
                                     </Tooltip>
                                 )}

@@ -4,7 +4,7 @@ import { CircleCheck, CircleDashed, LayersMinus } from "lucide-react";
 import * as React from "react";
 
 import type { LayerNode } from "../../../types/addLayer";
-import type { MyFileShareScope } from "../../../types/myFiles";
+import type { MyFileSharePermissions, MyFileShareScope } from "../../../types/myFiles";
 import { AddLayerReorderControls } from "./AddLayerReorderControls";
 import { MyFileDeleteControl } from "./myFiles/MyFileDeleteControl";
 import { MyFileSaveControl } from "./myFiles/MyFileSaveControl";
@@ -22,7 +22,7 @@ interface Props {
     onSaveSessionUploads?: (sessionIds: string[]) => Promise<void>;
     recordNode?: LayerNode;
     allowCategoryDelete?: boolean;
-    onUpdateMyFileShare?: (recordId: string, scope: MyFileShareScope, sharedWith: string[]) => Promise<void>;
+    onUpdateMyFileShare?: (recordId: string, scope: MyFileShareScope, sharedWith: string[], permissions?: MyFileSharePermissions) => Promise<void>;
     onDeleteMyFile?: (recordId: string) => Promise<void>;
     onToggleSelectBatch: (nodes: LayerNode[]) => void;
     onToggleBatchVisibility: (nodes: LayerNode[]) => void;
@@ -63,7 +63,7 @@ export function AddLayerGroupActions({
         if (!allowCategoryDelete || recordNode) return [];
         const ids = new Set<string>();
         for (const layer of allLayers) {
-            if (layer.myFileId && (layer.canShare || layer.isUnsavedUpload)) {
+            if (layer.myFileId && (layer.canDelete ?? (layer.isOwner || layer.isUnsavedUpload))) {
                 ids.add(layer.myFileId);
             }
         }
@@ -71,7 +71,7 @@ export function AddLayerGroupActions({
     }, [allLayers, allowCategoryDelete, recordNode]);
 
     return (
-        <Stack direction="row" alignItems="center" spacing={SPACE.none} onClick={e => e.stopPropagation()}>
+        <Stack direction="row" alignItems="center" spacing={SPACE.xs} onClick={e => e.stopPropagation()}>
             {reorderMode && onMove && (
                 <AddLayerReorderControls
                     canMoveUp={canMoveUp}
@@ -114,6 +114,7 @@ export function AddLayerGroupActions({
                         <Button
                             size="sm"
                             variant="ghost"
+                            className={!allHidden ? "addlayer-eye-visible" : undefined}
                             icon={<Icon name={allHidden ? "hide" : "show"} size="sm" />}
                             onClick={e => {
                                 e.stopPropagation();
@@ -136,22 +137,32 @@ export function AddLayerGroupActions({
                 </>
             )}
 
-            {allLayers.length > 0 && (
-                <IconButton
-                    size="sm"
-                    icon={selectedCount > 0 ? <CircleCheck size={16} /> : <CircleDashed size={16} />}
-                    badge={selectedCount > 0 ? selectedCount : undefined}
-                    label={
-                        selectedCount > 0
-                            ? `${selectedCount} selected in ${groupTitle} (click to toggle)`
-                            : `Select all in ${groupTitle}`
-                    }
-                    onClick={e => {
-                        e.stopPropagation();
-                        onToggleSelectBatch(allLayers);
-                    }}
-                />
-            )}
+            {allLayers.length > 0 &&
+                (selectedCount > 0 ? (
+                    <Tooltip title={`${selectedCount} selected in ${groupTitle} (click to toggle)`}>
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            icon={<CircleCheck size={14} />}
+                            onClick={e => {
+                                e.stopPropagation();
+                                onToggleSelectBatch(allLayers);
+                            }}
+                        >
+                            {selectedCount}
+                        </Button>
+                    </Tooltip>
+                ) : (
+                    <IconButton
+                        size="sm"
+                        icon={<CircleDashed size={16} />}
+                        label={`Select all in ${groupTitle}`}
+                        onClick={e => {
+                            e.stopPropagation();
+                            onToggleSelectBatch(allLayers);
+                        }}
+                    />
+                ))}
         </Stack>
     );
 }
